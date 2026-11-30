@@ -1,5 +1,19 @@
 # Changelog
 
+## v14.0.0
+
+Deep pass on existing features.
+
+### Improvements
+
+- **Album artwork.** Local artwork from MediaStore is now decoded natively and shown in Albums and Library rows.
+- **Collection screens.** Artists and Albums open dedicated screens with play all, shuffle, and favorite all actions.
+- **Playback retry.** Now Playing shows a Retry button when playback fails.
+- **Listening insights.** Stats adds Top artists and Top albums from play counts.
+- **Lyrics seeking.** Tapping a synced lyric line seeks to that timestamp.
+- **Radio favorites.** Tapping a favorite station in Playlists starts the live stream even when it is not queued.
+- **Shuffle persistence.** Shuffle mode is now saved across restarts.
+
 ## v13.0.0
 
 Platform polish.

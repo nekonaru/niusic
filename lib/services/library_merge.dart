@@ -59,6 +59,7 @@ MergeResult mergeScannedTracksInto(
           : null,
       dateAdded: item.dateAdded,
       albumArtUri: item.albumArtUri,
+      albumId: item.albumId,
     );
     library.add(track);
     byId[id] = track;

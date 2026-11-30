@@ -17,6 +17,7 @@ class Track {
     this.trackNumber,
     this.dateAdded,
     this.albumArtUri,
+    this.albumId,
   });
 
   final String id;
@@ -34,6 +35,7 @@ class Track {
   final int? trackNumber;
   final int? dateAdded;
   final String? albumArtUri;
+  final int? albumId;
 
   bool get isLocal => kind == TrackKind.local;
   bool get isRemote => kind == TrackKind.remote;
@@ -115,6 +117,7 @@ class Track {
       trackNumber: trackNumber,
       dateAdded: dateAdded,
       albumArtUri: albumArtUri,
+      albumId: albumId,
     );
   }
 
@@ -153,6 +156,8 @@ class Track {
     if (da != null && da > 0) map['added'] = da.toString();
     final art = albumArtUri;
     if (art != null && art.isNotEmpty) map['aart'] = art;
+    final aid = albumId;
+    if (aid != null && aid > 0) map['aid'] = aid.toString();
     return map;
   }
 
@@ -203,6 +208,7 @@ class Track {
       trackNumber: int.tryParse('${json['track']}'),
       dateAdded: int.tryParse('${json['added']}'),
       albumArtUri: json['aart'] as String?,
+      albumId: int.tryParse('${json['aid']}'),
     );
   }
 

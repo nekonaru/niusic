@@ -15,6 +15,7 @@ import '../models/radio_station.dart';
 import '../models/track.dart';
 import '../models/video_result.dart';
 import '../services/backup_service.dart';
+import 'collection_detail.dart';
 import '../services/lyrics_service.dart';
 import '../services/library_sort.dart';
 import '../services/player_service.dart';
@@ -356,11 +357,34 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final key = keys[index];
         final children = grouped[key]!;
         return ExpansionTile(
-          leading: CircleAvatar(
-            child: Icon(view == 'artists' ? Icons.person : Icons.album),
-          ),
+          leading: view == 'albums' && children.first.albumId != null
+              ? _AlbumArtImage(
+                  state: state,
+                  albumId: children.first.albumId!,
+                  size: 40,
+                )
+              : CircleAvatar(
+                  child: Icon(view == 'artists' ? Icons.person : Icons.album),
+                ),
           title: Text(key, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text('${children.length} ${strings.tracksCount}'),
+          trailing: IconButton(
+            icon: const Icon(Icons.open_in_new),
+            tooltip: strings.trackDetails,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) => CollectionDetailScreen(
+                    title: key,
+                    tracks: children,
+                    state: state,
+                    strings: strings,
+                  ),
+                ),
+              );
+            },
+          ),
           children: children.map((track) {
             final queueIndex = state.queueIndexOf(track);
             return ListTile(
@@ -390,17 +414,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 8),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: CircleAvatar(
-          backgroundColor: _selected.contains(track.id)
-              ? theme.colorScheme.primary
-              : theme.colorScheme.primaryContainer,
-          child: Icon(
-            _selected.contains(track.id) ? Icons.check : Icons.music_note,
-            color: _selected.contains(track.id)
-                ? theme.colorScheme.onPrimary
-                : theme.colorScheme.onPrimaryContainer,
-          ),
-        ),
+        leading: _selected.contains(track.id)
+            ? CircleAvatar(
+                backgroundColor: theme.colorScheme.primary,
+                child: Icon(Icons.check, color: theme.colorScheme.onPrimary),
+              )
+            : track.albumId != null
+            ? _AlbumArtImage(state: state, albumId: track.albumId!, size: 44)
+            : CircleAvatar(
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Icon(
+                  Icons.music_note,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
         title: Text(
           track.title,
           maxLines: 1,
@@ -1536,7 +1563,20 @@ class PlaylistsScreen extends StatelessWidget {
                         title: Text(track.title),
                         subtitle: Text(track.subtitle ?? ''),
                         onTap: () {
-                          if (queueIndex >= 0) state.playAt(queueIndex);
+                          if (track.videoId?.startsWith('radio:') == true) {
+                            final station = RadioStation(
+                              stationUuid: track.videoId!.substring(6),
+                              name: track.title,
+                              streamUrl: track.url ?? '',
+                              favicon: track.thumbnailUrl,
+                              country: track.author,
+                            );
+                            state.playRadioStation(station);
+                          } else if (queueIndex >= 0) {
+                            state.playAt(queueIndex);
+                          } else {
+                            state.playTracksNow([track]);
+                          }
                           Navigator.pop(context);
                         },
                       );
@@ -1710,8 +1750,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '13.0.0';
-  static const String buildNumber = '45';
+  static const String version = '14.0.0';
+  static const String buildNumber = '46';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -3457,18 +3497,21 @@ class _LyricsScreenState extends State<LyricsScreen> {
               itemCount: lines.length,
               itemBuilder: (context, index) {
                 final isActive = index == activeLine;
-                return SizedBox(
-                  height: 44,
-                  child: Text(
-                    lines[index].text,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: isActive
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      color: isActive
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
+                return InkWell(
+                  onTap: () => widget.state.seek(lines[index].time),
+                  child: SizedBox(
+                    height: 44,
+                    child: Text(
+                      lines[index].text,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: isActive
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isActive
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
                     ),
                   ),
                 );
@@ -3840,6 +3883,12 @@ class NowPlayingScreen extends StatelessWidget {
             strings.errorText(state.lastError),
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: state.retryPlayback,
+            icon: const Icon(Icons.refresh),
+            label: Text(strings.retry),
           ),
         ],
         if (state.sleepDeadline != null) ...[
@@ -4953,6 +5002,56 @@ class StatsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 20),
+          Text(
+            strings.topArtists,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                for (final entry in state.topArtists())
+                  ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.person)),
+                    title: Text(entry.key),
+                    trailing: Text('${entry.value} ${strings.playsShort}'),
+                  ),
+                if (state.topArtists().isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(NiSpace.lg),
+                    child: Text(strings.noTrack),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            strings.topAlbums,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                for (final entry in state.topAlbums())
+                  ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.album)),
+                    title: Text(entry.key),
+                    trailing: Text('${entry.value} ${strings.playsShort}'),
+                  ),
+                if (state.topAlbums().isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(NiSpace.lg),
+                    child: Text(strings.noTrack),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -5044,6 +5143,43 @@ class _FocusGateState extends State<_FocusGate> {
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
+    );
+  }
+}
+
+class _AlbumArtImage extends StatelessWidget {
+  const _AlbumArtImage({
+    required this.state,
+    required this.albumId,
+    required this.size,
+  });
+
+  final AppState state;
+  final int albumId;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Uint8List?>(
+      future: state.albumArt(albumId),
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null || bytes.isEmpty) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Icon(Icons.album, size: size * 0.5),
+          );
+        }
+        return Image.memory(
+          bytes,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              Icon(Icons.album, size: size * 0.5),
+        );
+      },
     );
   }
 }

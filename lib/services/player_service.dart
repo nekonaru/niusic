@@ -89,6 +89,7 @@ const String _keyOnboardingDone = 'onboarding_done_v1';
 const String _keyMoods = 'track_moods_v1';
 const String _keyLyricsCache = 'lyrics_cache_v1';
 const String _keyCarMode = 'car_mode';
+const String _keyShuffle = 'shuffle_enabled';
 const String _keyLibrarySort = 'library_sort';
 const String _keyEqEnabled = 'equalizer_enabled';
 const String _keyEqGains = 'equalizer_gains';
@@ -275,6 +276,7 @@ class AppState extends ChangeNotifier {
   final Map<String, String> trackMoods = <String, String>{};
   final Map<String, Map<String, dynamic>> lyricsCache =
       <String, Map<String, dynamic>>{};
+  final Map<int, Uint8List?> albumArtCache = <int, Uint8List?>{};
   String? icyTitle;
   final List<Track> favoriteStations = <Track>[];
   LibrarySort librarySort = LibrarySort.name;
@@ -525,6 +527,7 @@ class AppState extends ChangeNotifier {
     reduceMotion = prefs.getBool(_keyReduceMotion) ?? false;
     onboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
     carMode = prefs.getBool(_keyCarMode) ?? false;
+    shuffle = prefs.getBool(_keyShuffle) ?? false;
     final moodsRaw = prefs.getString(_keyMoods);
     if (moodsRaw != null) {
       try {
@@ -2002,6 +2005,56 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Uint8List?> albumArt(int albumId) async {
+    if (albumArtCache.containsKey(albumId)) {
+      return albumArtCache[albumId];
+    }
+    final bytes = await scannerService.getAlbumArt(albumId);
+    albumArtCache[albumId] = bytes;
+    return bytes;
+  }
+
+  /// Retries the current track after a playback error.
+  Future<void> retryPlayback() async {
+    lastError = null;
+    final index = queueIndex >= 0 && queueIndex < queue.length
+        ? queueIndex
+        : (queue.isEmpty ? -1 : 0);
+    if (index < 0) {
+      notifyListeners();
+      return;
+    }
+    await playAt(index);
+  }
+
+  List<MapEntry<String, int>> topArtists({int limit = 5}) {
+    final counts = <String, int>{};
+    final byId = <String, Track>{for (final track in library) track.id: track};
+    for (final entry in playCounts.entries) {
+      final track = byId[entry.key];
+      if (track == null) continue;
+      final artist = track.author ?? 'Unknown';
+      counts[artist] = (counts[artist] ?? 0) + entry.value;
+    }
+    final list = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return list.take(limit).toList();
+  }
+
+  List<MapEntry<String, int>> topAlbums({int limit = 5}) {
+    final counts = <String, int>{};
+    final byId = <String, Track>{for (final track in library) track.id: track};
+    for (final entry in playCounts.entries) {
+      final track = byId[entry.key];
+      if (track == null) continue;
+      final album = track.album ?? 'Unknown album';
+      counts[album] = (counts[album] ?? 0) + entry.value;
+    }
+    final list = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return list.take(limit).toList();
+  }
+
   Future<void> setTrackMood(String id, String mood) async {
     trackMoods[id] = mood;
     final prefs = await _getPrefs();
@@ -2361,9 +2414,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setShuffleMode(bool value) async {
+    shuffle = value;
+    final prefs = await _getPrefs();
+    await prefs.setBool(_keyShuffle, value);
+    notifyListeners();
+  }
+
   void toggleShuffle() {
     shuffle = !shuffle;
-    notifyListeners();
+    unawaited(setShuffleMode(shuffle));
   }
 
   void cycleRepeat() {

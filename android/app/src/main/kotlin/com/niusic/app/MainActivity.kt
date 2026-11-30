@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.util.Base64
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
@@ -28,6 +29,7 @@ class MainActivity : AudioServiceActivity() {
     private val scannerChannel = "niusic/scanner"
     private val scannerEventsChannel = "niusic/scanner_events"
     private val intentChannelName = "niusic/intent"
+    private val artworkChannelName = "niusic/artwork"
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -129,6 +131,21 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, artworkChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getAlbumArt" -> {
+                        val id = call.argument<Long>("id")
+                        if (id == null || id <= 0) {
+                            result.success(null)
+                        } else {
+                            result.success(readAlbumArt(id))
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, scannerChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -191,6 +208,17 @@ class MainActivity : AudioServiceActivity() {
 
     private fun areScanGranted(): Boolean {
         return checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun readAlbumArt(albumId: Long): String? {
+        return try {
+            val uri = Uri.parse("content://media/external/audio/albumart/$albumId")
+            contentResolver.openInputStream(uri)?.use { input ->
+                Base64.encodeToString(input.readBytes(), Base64.NO_WRAP)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**

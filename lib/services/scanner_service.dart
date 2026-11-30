@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -15,6 +16,7 @@ class ScannedTrack {
     this.trackNumber,
     this.dateAdded,
     this.albumArtUri,
+    this.albumId,
   });
 
   final String path;
@@ -27,6 +29,7 @@ class ScannedTrack {
   final int? trackNumber;
   final int? dateAdded;
   final String? albumArtUri;
+  final int? albumId;
 }
 
 /// Reads the device music library through the native MediaStore scanner.
@@ -97,6 +100,9 @@ class ScannerService {
             albumArtUri: entry['albumId'] is int && entry['albumId'] > 0
                 ? 'content://media/external/audio/albumart/${entry['albumId']}'
                 : null,
+            albumId: entry['albumId'] is int && entry['albumId'] > 0
+                ? entry['albumId'] as int
+                : null,
           ),
         );
       }
@@ -105,6 +111,24 @@ class ScannerService {
       return <ScannedTrack>[];
     } on PlatformException {
       return <ScannedTrack>[];
+    }
+  }
+
+  static const MethodChannel _artworkChannel = MethodChannel('niusic/artwork');
+
+  /// Reads album artwork bytes from the native MediaStore cache.
+  Future<Uint8List?> getAlbumArt(int albumId) async {
+    try {
+      final encoded = await _artworkChannel.invokeMethod<String>(
+        'getAlbumArt',
+        <String, dynamic>{'id': albumId},
+      );
+      if (encoded == null || encoded.isEmpty) return null;
+      return base64Decode(encoded);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
     }
   }
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## v14.0.0
+
+Pendalaman fitur yang sudah ada.
+
+### Peningkatan
+
+- **Sampul album.** Album art lokal dari MediaStore kini didekode native dan tampil di Album serta baris Perpustakaan.
+- **Layar koleksi.** Artis dan Album membuka layar khusus dengan putar semua, acak, dan tambah semua ke favorit.
+- **Ulangi pemutaran.** Now Playing menampilkan tombol Coba lagi saat pemutaran gagal.
+- **Wawasan dengar.** Statistik menambah Artis teratas dan Album teratas dari jumlah putaran.
+- **Lompat lirik.** Ketuk baris lirik sinkron untuk melompat ke waktu tersebut.
+- **Stasiun favorit.** Ketuk stasiun favorit di Playlist langsung memutar stream meski belum ada di antrean.
+- **Acak tersimpan.** Mode acak kini bertahan setelah aplikasi dibuka ulang.
+
 ## v13.0.0
 
 Penyempurnaan platform.

@@ -362,4 +362,9 @@ class AppStrings {
 
   String get carMode => isId ? 'Mode mobil' : 'Car mode';
   String get heatmap => isId ? 'Peta dengar' : 'Listening heatmap';
+
+  String get retry => isId ? 'Coba lagi' : 'Retry';
+  String get topArtists => isId ? 'Artis teratas' : 'Top artists';
+  String get topAlbums => isId ? 'Album teratas' : 'Top albums';
+  String get playsShort => isId ? 'putaran' : 'plays';
 }
