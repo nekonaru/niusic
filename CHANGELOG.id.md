@@ -1,5 +1,15 @@
 # Changelog
 
+## v17.0.0
+
+UI pemutaran lebih halus dan aksesibilitas.
+
+### Peningkatan
+
+- **Rebuild posisi terpisah.** Posisi pemutaran kini mengalir lewat notifier khusus. Hanya mini player, kontrol Now Playing, slider waveform, dan lirik sinkron yang diperbarui tiap detik. Home, Perpustakaan, Stream, Playlist, dan Pengaturan tidak ikut rebuild.
+- **Kurangi animasi.** Gulir lirik dan transisi halaman onboarding mengikuti pengaturan Kurangi animasi lewat token gerak bersama.
+- **Notifikasi tetap sinkron.** Notifikasi media tetap menerima pembaruan posisi meski UI lain tidak rebuild untuk perubahan tersebut.
+
 ## v16.1.0
 
 Pendalaman fitur yang sudah ada.

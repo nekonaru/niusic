@@ -1,5 +1,15 @@
 # Changelog
 
+## v17.0.0
+
+Smoother playback UI and accessibility.
+
+### Improvements
+
+- **Isolated position rebuilds.** Playback position now streams through a dedicated notifier. Only the mini player, Now Playing controls, waveform slider, and synced lyrics update every second. Home, Library, Stream, Playlists, and Settings stay still.
+- **Reduced motion.** Lyrics scrolling and onboarding page transitions respect the Reduce motion setting through the shared motion tokens.
+- **Notification parity.** The media notification keeps receiving position updates while the rest of the UI no longer rebuilds for them.
+
 ## v16.1.0
 
 Existing feature hardening.

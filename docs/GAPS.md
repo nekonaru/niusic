@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-11-30. Comparison: Niusic v16.1.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-11-30. Comparison: Niusic v17.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -18,6 +18,7 @@ Date: 2026-11-30. Comparison: Niusic v16.1.0 against Auralys (Android Kotlin/Met
 - **Smart library.** Artists and albums with dedicated collection screens, filters, sorting, multi-select, duplicate cleanup, local metadata edit, mood tags, JSON backup and restore, storage manager, listening stats with CSV export.
 - **Design.** Brand tokens, dark-first theme, onboarding, continue listening, Hero artwork transition, reduce motion, car mode, text scale, artwork-based player theme, adaptive rail and bottom bar.
 - **Feature hardening.** Radio stream check with failover, batch lyrics cache, streamed downloads with progress, deeper stats with per-track detail, collection summary headers.
+- **Smooth UI.** Position updates isolated to the mini player, Now Playing controls, waveform, and lyrics. Reduced motion applied to lyric scrolling and onboarding.
 - **Platform polish.** RTL safe layout, accessibility semantics on key controls, responsive two-pane now playing.
 
 ## Deferred, needs device or platform work

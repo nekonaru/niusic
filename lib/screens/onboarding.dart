@@ -7,11 +7,13 @@ class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     required this.strings,
     required this.onDone,
+    this.reduceMotion = false,
     super.key,
   });
 
   final AppStrings strings;
   final VoidCallback onDone;
+  final bool reduceMotion;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -29,7 +31,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     if (_page < 2) {
-      _controller.nextPage(duration: NiMotion.page, curve: NiMotion.emphasized);
+      _controller.nextPage(
+        duration: NiMotion.of(widget.reduceMotion, NiMotion.page),
+        curve: NiMotion.emphasized,
+      );
     } else {
       widget.onDone();
     }

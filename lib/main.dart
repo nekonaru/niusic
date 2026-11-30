@@ -315,6 +315,7 @@ class _NiusicAppState extends State<NiusicApp> {
         theme: niusicTheme(Brightness.dark),
         home: OnboardingScreen(
           strings: strings,
+          reduceMotion: state.reduceMotion,
           onDone: () => state.completeOnboarding(),
         ),
       );
