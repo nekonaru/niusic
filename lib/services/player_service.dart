@@ -81,6 +81,8 @@ const String _keyEndAction = 'end_action';
 const String _keyAbLoop = 'ab_loop_v1';
 const String _keyEqPreset = 'eq_preset';
 const String _keyGapless = 'gapless_enabled';
+const String _keyTrackStats = 'track_stats_v1';
+const String _keyLastPlayed = 'last_played_v1';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
 const String _keyQueuePresets = 'queue_presets_v1';
@@ -154,12 +156,13 @@ class AppState extends ChangeNotifier {
           duration - d <= Duration(seconds: skipOutroSeconds)) {
         unawaited(next(auto: true));
       }
-      if (nextSecond != position.inSeconds || duration == Duration.zero) {
-        position = d;
+      final changed =
+          nextSecond != position.inSeconds || duration == Duration.zero;
+      position = d;
+      positionNotifier.value = d;
+      _syncNotification();
+      if (changed) {
         _recordListenSecond();
-        notifyListeners();
-      } else {
-        position = d;
       }
     });
     _durationSub = player.durationStream.listen((d) {
@@ -268,6 +271,16 @@ class AppState extends ChangeNotifier {
   bool isBuffering = false;
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
+
+  /// Position ticks go through this notifier so a once-per-second update does
+  /// not rebuild the whole app. Only the mini player and Now Playing listen.
+  final ValueNotifier<Duration> positionNotifier = ValueNotifier<Duration>(
+    Duration.zero,
+  );
+
+  /// Bumped for changes that actually affect the page tree.
+  final ValueNotifier<int> uiEpoch = ValueNotifier<int>(0);
+  void rebuildUi() => uiEpoch.value++;
   String? lastError;
   double playbackRate = 1;
   String accent = 'indigo';
@@ -316,6 +329,8 @@ class AppState extends ChangeNotifier {
   final Map<String, String> metaAlbum = <String, String>{};
   final Map<String, int> listenSecondsByDay = <String, int>{};
   final Map<String, int> playCounts = <String, int>{};
+  final Map<String, int> trackListenSeconds = <String, int>{};
+  final Map<String, int> lastPlayedAt = <String, int>{};
   bool equalizerEnabled = false;
   List<double> equalizerGains = <double>[];
   bool loudnessEnabled = false;
@@ -353,6 +368,8 @@ class AppState extends ChangeNotifier {
     unawaited(_persistWidget());
     unawaited(_persistPlaylistWidget());
     super.notifyListeners();
+    // Position ticks bypass this method. Every other change refreshes pages.
+    uiEpoch.value++;
   }
 
   String? _widgetPlaylistNames;
@@ -705,6 +722,32 @@ class AppState extends ChangeNotifier {
         listenSecondsByDay.clear();
       }
     }
+    final trackStatsRaw = prefs.getString(_keyTrackStats);
+    if (trackStatsRaw != null) {
+      try {
+        final decoded = jsonDecode(trackStatsRaw) as Map<String, dynamic>;
+        trackListenSeconds
+          ..clear()
+          ..addAll(
+            decoded.map((key, value) => MapEntry(key, (value as num).toInt())),
+          );
+      } catch (_) {
+        trackListenSeconds.clear();
+      }
+    }
+    final lastPlayedRaw = prefs.getString(_keyLastPlayed);
+    if (lastPlayedRaw != null) {
+      try {
+        final decoded = jsonDecode(lastPlayedRaw) as Map<String, dynamic>;
+        lastPlayedAt
+          ..clear()
+          ..addAll(
+            decoded.map((key, value) => MapEntry(key, (value as num).toInt())),
+          );
+      } catch (_) {
+        lastPlayedAt.clear();
+      }
+    }
     // just_audio's platform is created on first playback. Volume, speed,
     // and equalizer state are applied in _playTrack once it exists.
     await loadEqualizer();
@@ -936,6 +979,7 @@ class AppState extends ChangeNotifier {
 
   void _recordPlay(Track track) {
     playCounts[track.id] = (playCounts[track.id] ?? 0) + 1;
+    lastPlayedAt[track.id] = DateTime.now().millisecondsSinceEpoch;
     _savePlayCountsSoon();
   }
 
@@ -997,6 +1041,12 @@ class AppState extends ChangeNotifier {
     if (!isPlaying) return;
     final key = DateTime.now().toString().substring(0, 10);
     listenSecondsByDay[key] = (listenSecondsByDay[key] ?? 0) + 1;
+    final curTrack = current;
+    if (curTrack != null &&
+        !(curTrack.videoId?.startsWith('radio:') ?? false)) {
+      trackListenSeconds[curTrack.id] =
+          (trackListenSeconds[curTrack.id] ?? 0) + 1;
+    }
     if (_resumeTick++ % 10 == 0) {
       final cur = current;
       if (cur != null && !(cur.videoId?.startsWith('radio:') ?? false)) {
@@ -1007,6 +1057,8 @@ class AppState extends ChangeNotifier {
     _statsTimer ??= Timer(const Duration(seconds: 5), () async {
       final prefs = await _getPrefs();
       await prefs.setString(_keyStats, jsonEncode(listenSecondsByDay));
+      await prefs.setString(_keyTrackStats, jsonEncode(trackListenSeconds));
+      await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
       _statsTimer = null;
     });
   }
@@ -1036,6 +1088,34 @@ class AppState extends ChangeNotifier {
     return out;
   }
 
+  /// Listening seconds for the last seven days versus the seven days before.
+  ({int current, int previous}) get weekOverWeek {
+    final now = DateTime.now();
+    var current = 0;
+    var previous = 0;
+    for (var i = 0; i < 7; i++) {
+      final recent = now
+          .subtract(Duration(days: i))
+          .toString()
+          .substring(0, 10);
+      final older = now
+          .subtract(Duration(days: i + 7))
+          .toString()
+          .substring(0, 10);
+      current += listenSecondsByDay[recent] ?? 0;
+      previous += listenSecondsByDay[older] ?? 0;
+    }
+    return (current: current, previous: previous);
+  }
+
+  /// Most played tracks with their listening time and last play timestamp.
+  List<Track> get topTracksByPlays {
+    final byId = <String, Track>{for (final track in library) track.id: track};
+    final ids = playCounts.keys.toList()
+      ..sort((a, b) => (playCounts[b] ?? 0).compareTo(playCounts[a] ?? 0));
+    return ids.where(byId.containsKey).take(10).map((id) => byId[id]!).toList();
+  }
+
   Future<void>? _playCountsSaveFuture;
 
   void _savePlayCountsSoon() {
@@ -1044,6 +1124,7 @@ class AppState extends ChangeNotifier {
       () async {
         final prefs = await _getPrefs();
         await prefs.setString(_keyPlayCounts, jsonEncode(playCounts));
+        await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
         _playCountsSaveFuture = null;
       },
     );
@@ -1741,6 +1822,8 @@ class AppState extends ChangeNotifier {
           .toList(),
       'playCounts': playCounts,
       'listenStats': listenSecondsByDay,
+      'trackStats': trackListenSeconds,
+      'lastPlayed': lastPlayedAt,
       'settings': <String, dynamic>{
         'language': language,
         'theme': theme.name,
@@ -1853,6 +1936,26 @@ class AppState extends ChangeNotifier {
           ),
         );
       await prefs.setString(_keyStats, jsonEncode(listenSecondsByDay));
+    }
+    if (extras['trackStats'] is Map<String, dynamic>) {
+      trackListenSeconds
+        ..clear()
+        ..addAll(
+          (extras['trackStats'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toInt()),
+          ),
+        );
+      await prefs.setString(_keyTrackStats, jsonEncode(trackListenSeconds));
+    }
+    if (extras['lastPlayed'] is Map<String, dynamic>) {
+      lastPlayedAt
+        ..clear()
+        ..addAll(
+          (extras['lastPlayed'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toInt()),
+          ),
+        );
+      await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
     }
     if (extras['queuePresets'] is List) {
       queuePresets
@@ -2060,10 +2163,42 @@ class AppState extends ChangeNotifier {
     return library.where((t) => t.isDownloaded).toList();
   }
 
-  Future<void> downloadVideo(VideoResult video) async {
+  Future<void> downloadVideo(
+    VideoResult video, {
+    void Function(int received, int total)? onProgress,
+  }) async {
     final videoId = video.videoId;
     final url = await streamService.resolveAudioUrl(videoId);
-    final path = await downloadService.downloadTo(url, videoId);
+    final path = await downloadService.downloadTo(
+      url,
+      videoId,
+      onProgress: onProgress,
+    );
+    await _commitDownload(video, path);
+  }
+
+  /// Downloads several tracks one at a time. One failure does not cancel the
+  /// rest. Returns the number of tracks saved.
+  Future<int> downloadVideos(
+    List<VideoResult> videos, {
+    void Function(int done, int total, String title)? onProgress,
+  }) async {
+    var saved = 0;
+    for (var i = 0; i < videos.length; i++) {
+      final video = videos[i];
+      try {
+        await downloadVideo(video);
+        saved++;
+      } catch (e) {
+        debugPrint('download failed for ${video.videoId}: $e');
+      }
+      onProgress?.call(i + 1, videos.length, video.title);
+    }
+    return saved;
+  }
+
+  Future<void> _commitDownload(VideoResult video, String path) async {
+    final videoId = video.videoId;
     final existing = library.indexWhere((t) => t.id == 'yt:$videoId');
     if (existing >= 0) {
       library[existing] = library[existing].copyWithDownload(path);
@@ -2082,6 +2217,34 @@ class AppState extends ChangeNotifier {
       library.add(track);
       _libraryIndex[track.id] = library.length - 1;
       _lowerTitles[track.id] = track.title.toLowerCase();
+    }
+    await _saveLibrary();
+    notifyListeners();
+  }
+
+  /// Downloads the current online track to disk. Radio streams are skipped.
+  Future<void> downloadCurrent({
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final track = current;
+    if (track == null || track.videoId == null || track.isDownloaded) {
+      return;
+    }
+    if (track.videoId!.startsWith('radio:')) {
+      return;
+    }
+    final url = await streamService.resolveAudioUrl(track.videoId!);
+    final path = await downloadService.downloadTo(
+      url,
+      track.videoId!,
+      onProgress: onProgress,
+    );
+    final li = library.indexWhere((t) => t.id == track.id);
+    if (li >= 0) {
+      library[li] = library[li].copyWithDownload(path);
+    }
+    if (queueIndex >= 0 && queueIndex < queue.length) {
+      queue[queueIndex] = queue[queueIndex].copyWithDownload(path);
     }
     await _saveLibrary();
     notifyListeners();
@@ -2431,6 +2594,56 @@ class AppState extends ChangeNotifier {
     lyricsCache['$title|$artist'] = data;
     final prefs = await _getPrefs();
     await prefs.setString(_keyLyricsCache, jsonEncode(lyricsCache));
+  }
+
+  /// Fetches and stores lyrics for library tracks that have none cached.
+  /// Returns the number of lyrics newly saved. [onProgress] reports the count
+  /// processed so far and the total in the batch.
+  Future<int> cacheLyricsForLibrary({
+    void Function(int done, int total)? onProgress,
+    int limit = 50,
+  }) async {
+    final pending = <Track>[];
+    for (final track in library) {
+      if (track.videoId?.startsWith('radio:') ?? false) {
+        continue;
+      }
+      final artist = track.subtitle ?? '';
+      if (cachedLyrics(track.title, artist) != null) {
+        continue;
+      }
+      pending.add(track);
+      if (pending.length >= limit) {
+        break;
+      }
+    }
+    var saved = 0;
+    for (var i = 0; i < pending.length; i++) {
+      final track = pending[i];
+      try {
+        final result = await lyricsService.fetch(
+          track.title,
+          track.subtitle ?? '',
+        );
+        if (result != null) {
+          await cacheLyrics(
+            track.title,
+            track.subtitle ?? '',
+            <String, dynamic>{
+              'title': result.title,
+              'artist': result.artist,
+              'plain': result.plainLyrics,
+              'synced': result.syncedLyrics,
+            },
+          );
+          saved++;
+        }
+      } catch (_) {
+        // A failed lookup only skips this track, the batch continues.
+      }
+      onProgress?.call(i + 1, pending.length);
+    }
+    return saved;
   }
 
   Future<void> saveQueuePreset(String name) async {
@@ -2964,6 +3177,8 @@ class AppState extends ChangeNotifier {
     unawaited(_errorSub?.cancel());
     unawaited(_icySub?.cancel());
     unawaited(_currentIndexSub?.cancel());
+    positionNotifier.dispose();
+    uiEpoch.dispose();
     unawaited(player.dispose());
     streamService.dispose();
     downloadService.dispose();

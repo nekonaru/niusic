@@ -13,7 +13,11 @@ class DownloadService {
     return cleaned.isEmpty ? 'download' : cleaned;
   }
 
-  Future<String> downloadTo(String url, String videoId) async {
+  Future<String> downloadTo(
+    String url,
+    String videoId, {
+    void Function(int received, int total)? onProgress,
+  }) async {
     final safe = sanitizeId(videoId);
     final ext = _extensionFor(url);
     final dir = await getApplicationDocumentsDirectory();
@@ -21,13 +25,33 @@ class DownloadService {
     await downloads.create(recursive: true);
     final dest = File('${downloads.path}/$safe$ext');
     if (await dest.exists()) {
+      onProgress?.call(1, 1);
       return dest.path;
     }
-    final resp = await _client.get(Uri.parse(url));
-    if (resp.statusCode != 200) {
-      throw StateError('download failed: ${resp.statusCode}');
+    final request = http.Request('GET', Uri.parse(url));
+    final response = await _client.send(request);
+    if (response.statusCode != 200) {
+      await response.stream.drain<void>();
+      throw StateError('download failed: ${response.statusCode}');
     }
-    await dest.writeAsBytes(resp.bodyBytes, flush: true);
+    final total = response.contentLength ?? 0;
+    final sink = dest.openWrite();
+    var received = 0;
+    try {
+      await for (final chunk in response.stream) {
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(received, total);
+      }
+    } catch (e) {
+      await sink.close();
+      if (await dest.exists()) {
+        await dest.delete();
+      }
+      rethrow;
+    }
+    await sink.flush();
+    await sink.close();
     return dest.path;
   }
 

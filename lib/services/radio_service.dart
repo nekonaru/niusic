@@ -36,6 +36,26 @@ class RadioService {
     );
   }
 
+  /// Checks a station URL before playback. A 405 (method not allowed) still
+  /// counts as reachable because many stream servers reject HEAD requests.
+  Future<bool> isStreamReachable(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return false;
+    }
+    try {
+      final response = await _http
+          .head(uri)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode == 405) {
+        return true;
+      }
+      return response.statusCode >= 200 && response.statusCode < 400;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<List<RadioStation>> _getStations(String path) async {
     Object? lastError;
     for (final base in _instances) {

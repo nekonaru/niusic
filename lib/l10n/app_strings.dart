@@ -25,6 +25,7 @@ class AppStrings {
   String get downloads => isId ? 'Unduhan' : 'Downloads';
   String get download => isId ? 'Unduh untuk offline' : 'Download for offline';
   String get downloading => isId ? 'Mengunduh...' : 'Downloading...';
+  String get downloadDone => isId ? 'Unduhan selesai.' : 'Download complete.';
   String get downloaded => isId ? 'Terunduh' : 'Downloaded';
   String get deleteDownload => isId ? 'Hapus unduhan' : 'Delete download';
   String get noDownloads => isId
@@ -262,6 +263,22 @@ class AppStrings {
   String get totalListening => isId ? 'Total mendengar' : 'Total listening';
   String get thisWeek => isId ? 'Minggu ini' : 'This week';
   String get exportCsv => isId ? 'Ekspor CSV' : 'Export CSV';
+  String get lastWeek => isId ? 'Minggu lalu' : 'Last week';
+  String get topTracks => isId ? 'Lagu teratas' : 'Top tracks';
+  String get lastPlayedLabel => isId ? 'Terakhir diputar' : 'Last played';
+  String get cacheLyricsBatch =>
+      isId ? 'Simpan lirik massal' : 'Cache lyrics in batch';
+  String get cacheLyricsBatchDesc => isId
+      ? 'Ambil dan simpan lirik untuk lagu di perpustakaan.'
+      : 'Fetch and store lyrics for tracks in the library.';
+  String get lyricsCaching => isId ? 'Menyimpan lirik' : 'Caching lyrics';
+  String lyricsCachedCount(int count) =>
+      isId ? '$count lirik tersimpan' : '$count lyrics cached';
+  String get stationInvalid =>
+      isId ? 'Stasiun tidak merespons.' : 'Station did not respond.';
+  String get tryAnother => isId ? 'Coba stasiun lain' : 'Try another station';
+  String get validating =>
+      isId ? 'Memeriksa alamat stream' : 'Checking stream address';
   String get offlineMode => isId ? 'Mode offline' : 'Offline mode';
   String get offlineModeDesc => isId
       ? 'Matikan semua permintaan jaringan.'

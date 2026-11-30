@@ -66,6 +66,7 @@ class _NiusicAppState extends State<NiusicApp> {
     super.initState();
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
     state.addListener(_onStateChanged);
+    state.uiEpoch.addListener(_onUiChanged);
     state
         .load()
         .then((_) {
@@ -93,6 +94,7 @@ class _NiusicAppState extends State<NiusicApp> {
   void dispose() {
     WidgetsBinding.instance.removeObserver(_lifecycleObserver);
     state.removeListener(_onStateChanged);
+    state.uiEpoch.removeListener(_onUiChanged);
     state.dispose();
     super.dispose();
   }
@@ -112,6 +114,9 @@ class _NiusicAppState extends State<NiusicApp> {
         ),
       );
     }
+  }
+
+  void _onUiChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -155,7 +160,6 @@ class _NiusicAppState extends State<NiusicApp> {
       return SizedBox.shrink();
     }
     final max = state.duration.inSeconds > 0 ? state.duration.inSeconds : 1;
-    final value = (state.position.inSeconds / max).clamp(0.0, 1.0);
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       decoration: BoxDecoration(
@@ -172,10 +176,13 @@ class _NiusicAppState extends State<NiusicApp> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          LinearProgressIndicator(
-            value: value,
-            minHeight: 3,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ValueListenableBuilder<Duration>(
+            valueListenable: state.positionNotifier,
+            builder: (context, position, child) => LinearProgressIndicator(
+              value: (position.inSeconds / max).clamp(0.0, 1.0),
+              minHeight: 3,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+            ),
           ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(

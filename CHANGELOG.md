@@ -1,5 +1,17 @@
 # Changelog
 
+## v16.1.0
+
+Existing feature hardening.
+
+### Improvements
+
+- **Radio stream check.** Tapping a station checks the stream URL first and offers the next station when it does not respond.
+- **Batch lyrics cache.** Settings can fetch and store lyrics for library tracks in one pass and reports how many were saved.
+- **Download progress.** The Now Playing download button shows progress and completes or fails without blocking other work. Downloads now stream to disk instead of loading the whole file into memory.
+- **Deeper stats.** Stats adds a top tracks list with play count, listening time, and last played date, plus a current week versus last week comparison.
+- **Collection summary.** Artist and album screens show artwork, song count, total duration, and total plays.
+
 ## v16.0.0
 
 Playback continuity.

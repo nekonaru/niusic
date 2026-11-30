@@ -1,5 +1,17 @@
 # Changelog
 
+## v16.1.0
+
+Pendalaman fitur yang sudah ada.
+
+### Peningkatan
+
+- **Pemeriksaan stream radio.** Mengetuk stasiun memeriksa alamat stream lebih dulu dan menawarkan stasiun berikutnya jika tidak merespons.
+- **Cache lirik massal.** Pengaturan bisa mengambil dan menyimpan lirik lagu di perpustakaan sekaligus lalu melaporkan jumlah yang tersimpan.
+- **Progres unduhan.** Tombol unduh di Now Playing menampilkan progres dan selesai atau gagal tanpa memblokir proses lain. Unduhan kini mengalir ke disk, tidak memuat seluruh file ke memori.
+- **Statistik lebih dalam.** Statistik menambah daftar lagu teratas dengan jumlah putar, waktu dengar, dan tanggal terakhir diputar, serta perbandingan minggu ini dan minggu lalu.
+- **Ringkasan koleksi.** Layar artis dan album menampilkan sampul, jumlah lagu, total durasi, dan total putaran.
+
 ## v16.0.0
 
 Kontinuitas pemutaran.

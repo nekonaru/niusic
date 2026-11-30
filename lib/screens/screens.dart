@@ -1757,8 +1757,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '16.0.0';
-  static const String buildNumber = '49';
+  static const String version = '16.1.0';
+  static const String buildNumber = '50';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2490,10 +2490,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _label(context, strings.networkSection),
         Card(
           clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            leading: const Icon(Icons.cloud_off),
-            title: Text(strings.networkInfo),
-            subtitle: Text(strings.cacheOnlineDesc),
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.cloud_off),
+                title: Text(strings.networkInfo),
+                subtitle: Text(strings.cacheOnlineDesc),
+              ),
+              _divider(),
+              ListTile(
+                leading: const Icon(Icons.lyrics),
+                title: Text(strings.cacheLyricsBatch),
+                subtitle: Text(strings.cacheLyricsBatchDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final scaffold = ScaffoldMessenger.of(context);
+                  scaffold.showSnackBar(
+                    SnackBar(content: Text(strings.lyricsCaching)),
+                  );
+                  final saved = await state.cacheLyricsForLibrary();
+                  if (context.mounted) {
+                    scaffold.showSnackBar(
+                      SnackBar(content: Text(strings.lyricsCachedCount(saved))),
+                    );
+                  }
+                },
+              ),
+            ],
           ),
         ),
         _label(context, strings.storage),
@@ -3361,13 +3384,13 @@ class _LyricsScreenState extends State<LyricsScreen> {
   @override
   void initState() {
     super.initState();
-    widget.state.addListener(_onTick);
+    widget.state.positionNotifier.addListener(_onTick);
     _load();
   }
 
   @override
   void dispose() {
-    widget.state.removeListener(_onTick);
+    widget.state.positionNotifier.removeListener(_onTick);
     _scroll.dispose();
     super.dispose();
   }
@@ -3391,7 +3414,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
     final target = activeLine * lineHeight;
     _scroll.animateTo(
       target - 80,
-      duration: const Duration(milliseconds: 250),
+      duration: NiMotion.of(widget.state.reduceMotion, NiMotion.micro),
       curve: Curves.easeOut,
     );
   }
@@ -3575,7 +3598,6 @@ class NowPlayingScreen extends StatelessWidget {
     final max = state.duration.inSeconds > 0
         ? state.duration.inSeconds.toDouble()
         : 1.0;
-    final value = state.position.inSeconds.toDouble().clamp(0.0, max);
     final scaffold = Scaffold(
       appBar: AppBar(
         title: Text(strings.nowPlaying),
@@ -3597,6 +3619,43 @@ class NowPlayingScreen extends StatelessWidget {
                 onPressed: current == null
                     ? null
                     : () => state.toggleFavorite(current),
+              );
+            },
+          ),
+          Builder(
+            builder: (context) {
+              final current = state.current;
+              final canDownload =
+                  current != null &&
+                  current.videoId != null &&
+                  !(current.videoId!.startsWith('radio:')) &&
+                  !current.isDownloaded &&
+                  !current.isLocal;
+              return IconButton(
+                icon: const Icon(Icons.download_for_offline_outlined),
+                tooltip: strings.download,
+                onPressed: canDownload
+                    ? () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(strings.downloading)),
+                        );
+                        try {
+                          await state.downloadCurrent();
+                          if (context.mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(strings.downloadDone)),
+                            );
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(strings.searchError)),
+                            );
+                          }
+                        }
+                      }
+                    : null,
               );
             },
           ),
@@ -3792,7 +3851,15 @@ class NowPlayingScreen extends StatelessWidget {
                           child: _FocusGate(
                             enabled: state.focusMode,
                             strings: strings,
-                            child: _controls(context, track, value, max),
+                            child: ValueListenableBuilder<Duration>(
+                              valueListenable: state.positionNotifier,
+                              builder: (context, position, child) => _controls(
+                                context,
+                                track,
+                                position.inSeconds.toDouble().clamp(0.0, max),
+                                max,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -3803,7 +3870,17 @@ class NowPlayingScreen extends StatelessWidget {
                       children: [
                         _artwork(track, size: 260),
                         const SizedBox(height: 28),
-                        ..._controlRows(context, track, value, max),
+                        ValueListenableBuilder<Duration>(
+                          valueListenable: state.positionNotifier,
+                          builder: (context, position, child) => Column(
+                            children: _controlRows(
+                              context,
+                              track,
+                              position.inSeconds.toDouble().clamp(0.0, max),
+                              max,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
             ),
@@ -4432,6 +4509,35 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
     ].where((e) => e != null && e.isNotEmpty).join(' · ');
   }
 
+  Future<void> _playStation(RadioStation station, AppStrings strings) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final reachable = await widget.state.radioService.isStreamReachable(
+      station.streamUrl,
+    );
+    if (!mounted) return;
+    if (!reachable) {
+      final index = stations.indexWhere(
+        (item) => item.stationUuid == station.stationUuid,
+      );
+      if (index >= 0 && index + 1 < stations.length) {
+        final alternative = stations[index + 1];
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(strings.stationInvalid),
+            action: SnackBarAction(
+              label: strings.tryAnother,
+              onPressed: () => _playStation(alternative, strings),
+            ),
+          ),
+        );
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(strings.stationInvalid)));
+      }
+      return;
+    }
+    widget.state.playRadioStation(station);
+  }
+
   Widget _stationTile(RadioStation station, AppStrings strings) {
     final theme = Theme.of(context);
     final favicon = station.favicon;
@@ -4492,7 +4598,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
             ),
           ],
         ),
-        onTap: () => widget.state.playRadioStation(station),
+        onTap: () => _playStation(station, strings),
       ),
     );
   }
@@ -4569,12 +4675,15 @@ class _WaveformBarState extends State<_WaveformBar> {
     final data = _data;
     if (data == null || data.isEmpty) {
       // Fallback to the classic slider.
-      return SizedBox(
-        height: 34,
-        child: Slider(
-          value: widget.state.position.inSeconds.toDouble(),
-          max: widget.duration,
-          onChanged: (v) => widget.onSeek(Duration(seconds: v.toInt())),
+      return ValueListenableBuilder<Duration>(
+        valueListenable: widget.state.positionNotifier,
+        builder: (context, position, child) => SizedBox(
+          height: 34,
+          child: Slider(
+            value: position.inSeconds.toDouble(),
+            max: widget.duration,
+            onChanged: (v) => widget.onSeek(Duration(seconds: v.toInt())),
+          ),
         ),
       );
     }
@@ -4898,6 +5007,7 @@ class StatsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final total = state.totalListenSeconds;
     final weekly = state.weeklyStats;
+    final comparison = state.weekOverWeek;
     final maxSeconds = weekly.fold<int>(
       1,
       (max, entry) => entry.value > max ? entry.value : max,
@@ -4973,6 +5083,17 @@ class StatsScreen extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '${strings.thisWeek}: ${comparison.current}s  |  '
+              '${strings.lastWeek}: ${comparison.previous}s',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -5068,6 +5189,45 @@ class StatsScreen extends StatelessWidget {
                     trailing: Text('${entry.value} ${strings.playsShort}'),
                   ),
                 if (state.topAlbums().isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(NiSpace.lg),
+                    child: Text(strings.noTrack),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            strings.topTracks,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                for (final track in state.topTracksByPlays)
+                  ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.audiotrack)),
+                    title: Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${state.playCounts[track.id] ?? 0} ${strings.playsShort}'
+                      '  |  ${fmt(Duration(seconds: state.trackListenSeconds[track.id] ?? 0))}',
+                    ),
+                    trailing: Text(
+                      state.lastPlayedAt[track.id] == null
+                          ? '-'
+                          : DateTime.fromMillisecondsSinceEpoch(
+                              state.lastPlayedAt[track.id]!,
+                            ).toString().substring(0, 10),
+                    ),
+                  ),
+                if (state.topTracksByPlays.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(NiSpace.lg),
                     child: Text(strings.noTrack),
