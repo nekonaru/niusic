@@ -1757,8 +1757,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '15.1.0';
-  static const String buildNumber = '48';
+  static const String version = '16.0.0';
+  static const String buildNumber = '49';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2143,6 +2143,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(strings.cacheOnlineDesc),
                 value: state.cacheOnlineAudio,
                 onChanged: (value) => state.setCacheOnlineAudio(value),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.graphic_eq),
+                title: Text(strings.gaplessPlayback),
+                subtitle: Text(strings.gaplessPlaybackDesc),
+                value: state.gaplessEnabled,
+                onChanged: (value) => state.setGaplessEnabled(value),
               ),
               _settingRow(
                 icon: Icons.tune,
@@ -5175,19 +5183,19 @@ class _AlbumArtImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Uint8List?>(
-      future: state.albumArt(albumId),
+    return FutureBuilder<String?>(
+      future: state.albumArtPath(albumId),
       builder: (context, snap) {
-        final bytes = snap.data;
-        if (bytes == null || bytes.isEmpty) {
+        final path = snap.data;
+        if (path == null || path.isEmpty) {
           return SizedBox(
             width: size,
             height: size,
             child: Icon(Icons.album, size: size * 0.5),
           );
         }
-        return Image.memory(
-          bytes,
+        return Image.file(
+          File(path),
           width: size,
           height: size,
           fit: BoxFit.cover,

@@ -1,5 +1,16 @@
 # Changelog
 
+## v16.0.0
+
+Playback continuity.
+
+### Improvements
+
+- **Gapless playback.** Local queues can play as one native concatenated source. A pure helper guards it against remote tracks, radio, and missing files. It is opt-in until device verification.
+- **Media session recovery.** The media notification is re-published when the app resumes, so title, position, and play state match the player again after the service is recreated.
+- **Persistent artwork cache.** Decoded album art is written to a temporary file and reused across restarts instead of decoding from the native channel on every render.
+- **Fuller restore.** Backup restore reapplies gapless, online cache, shuffle, and intro/outro skip settings.
+
 ## v15.1.0
 
 Hybrid reliability pass.

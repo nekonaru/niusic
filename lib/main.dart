@@ -84,9 +84,10 @@ class _NiusicAppState extends State<NiusicApp> {
   }
 
   late final _NiusicLifecycleObserver _lifecycleObserver =
-      _NiusicLifecycleObserver(
-        () => state.rescanDeviceMusic(requestIfNotGranted: false),
-      );
+      _NiusicLifecycleObserver(() async {
+        state.resyncMediaSession();
+        await state.rescanDeviceMusic(requestIfNotGranted: false);
+      });
 
   @override
   void dispose() {

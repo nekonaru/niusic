@@ -21,6 +21,7 @@ import 'download_service.dart';
 import 'library_merge.dart';
 import 'library_sort.dart';
 import 'lyrics_service.dart';
+import 'playback_queue.dart';
 import 'radio_service.dart';
 import 'scanner_service.dart';
 import 'stream_service.dart';
@@ -79,6 +80,7 @@ const String _keyFocusMode = 'focus_mode';
 const String _keyEndAction = 'end_action';
 const String _keyAbLoop = 'ab_loop_v1';
 const String _keyEqPreset = 'eq_preset';
+const String _keyGapless = 'gapless_enabled';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
 const String _keyQueuePresets = 'queue_presets_v1';
@@ -115,6 +117,13 @@ class AppState extends ChangeNotifier {
             ),
           );
           notifyListeners();
+          return;
+        }
+        if (_gaplessActive) {
+          // With a concatenated source just_audio only emits completed after
+          // the final item. Auto-advance between items already happened via
+          // currentIndexStream, so only end actions remain here.
+          unawaited(_handleGaplessCompleted());
           return;
         }
         unawaited(next(auto: true));
@@ -171,6 +180,25 @@ class AppState extends ChangeNotifier {
         icyTitle = title;
         notifyListeners();
       }
+    });
+    _currentIndexSub = player.currentIndexStream.listen((index) {
+      if (!_gaplessActive || index == null || index >= queue.length) {
+        return;
+      }
+      if (index == queueIndex) {
+        return;
+      }
+      // just_audio advanced to the next source on its own. Mirror that into
+      // the app queue so history, play counts and the notification stay in
+      // sync without reloading the source.
+      queueIndex = index;
+      final track = queue[index];
+      historyIds.remove(track.id);
+      historyIds.insert(0, track.id);
+      _recordPlay(track);
+      unawaited(_saveHistory());
+      unawaited(_applyStartOptions(track));
+      notifyListeners();
     });
   }
 
@@ -269,6 +297,11 @@ class AppState extends ChangeNotifier {
   final List<QueuePreset> queuePresets = <QueuePreset>[];
   double textScale = 1;
   bool reduceMotion = false;
+  // Gapless uses ConcatenatingAudioSource and changes auto-advance semantics.
+  // It is opt-in until it can be verified on a real device.
+  bool gaplessEnabled = false;
+  bool _gaplessActive = false;
+  List<String> _gaplessSignature = const <String>[];
   bool onboardingDone = false;
   bool carMode = false;
   final Map<String, String> trackMoods = <String, String>{};
@@ -300,6 +333,7 @@ class AppState extends ChangeNotifier {
   StreamSubscription<Duration?>? _durationSub;
   StreamSubscription<PlayerException>? _errorSub;
   StreamSubscription<IcyMetadata?>? _icySub;
+  StreamSubscription<int?>? _currentIndexSub;
   StreamSubscription<void>? _scanSub;
   Timer? _scanDebounce;
   Timer? _scanRetryTimer;
@@ -373,6 +407,14 @@ class AppState extends ChangeNotifier {
   final List<MediaItem> _cachedItems = <MediaItem>[];
   int _cachedQueueVersion = -1;
   String _lastSyncKey = '';
+
+  /// Re-publishes playback state after Android recreates the media service.
+  /// Called when the app resumes so the notification matches the player again.
+  void resyncMediaSession() {
+    _lastSyncKey = '';
+    audioHandler?.resync();
+    _syncNotification();
+  }
 
   void _syncNotification() {
     final handler = audioHandler;
@@ -518,6 +560,7 @@ class AppState extends ChangeNotifier {
     focusMode = prefs.getBool(_keyFocusMode) ?? false;
     endAction = prefs.getString(_keyEndAction) ?? 'next';
     eqPreset = prefs.getString(_keyEqPreset) ?? 'flat';
+    gaplessEnabled = prefs.getBool(_keyGapless) ?? false;
     themeFromArt = prefs.getBool(_keyThemeFromArt) ?? false;
     sleepUntilEnd = prefs.getBool(_keySleepUntilEnd) ?? false;
     textScale = prefs.getDouble(_keyTextScale) ?? 1;
@@ -1253,6 +1296,27 @@ class AppState extends ChangeNotifier {
     if (index < 0 || index >= queue.length) {
       return;
     }
+    // A gapless source is already loaded. Move inside it instead of rebuilding
+    // the whole audio source. The currentIndex stream mirrors the move.
+    if (_gaplessActive && _gaplessSignatureMatches()) {
+      if (index == queueIndex) {
+        final track = queue[index];
+        historyIds.remove(track.id);
+        historyIds.insert(0, track.id);
+        _recordPlay(track);
+        await _saveHistory();
+      } else {
+        await player.seek(Duration.zero, index: index);
+      }
+      notifyListeners();
+      return;
+    }
+    if (_gaplessActive) {
+      // Queue changed since the source was built. The next branch rebuilds
+      // the audio source, so the old flag must not survive.
+      _gaplessActive = false;
+      _gaplessSignature = const <String>[];
+    }
     queueVersion++;
     queueIndex = index;
     final track = queue[index];
@@ -1261,7 +1325,102 @@ class AppState extends ChangeNotifier {
     _recordPlay(track);
     await _saveHistory();
     await _saveQueue();
+    if (gaplessEnabled && !shuffle && await _startGapless(index)) {
+      notifyListeners();
+      return;
+    }
     await _playTrack(track);
+    notifyListeners();
+  }
+
+  bool _gaplessSignatureMatches() {
+    if (_gaplessSignature.length != queue.length) return false;
+    for (var i = 0; i < queue.length; i++) {
+      if (_gaplessSignature[i] != queue[i].id) return false;
+    }
+    return true;
+  }
+
+  /// Loads the whole local queue as one native source when it is safe.
+  /// Returns false so the caller falls back to the single-track path.
+  Future<bool> _startGapless(int index) async {
+    if (!canUseGapless(queue, fileExists: (path) => File(path).existsSync())) {
+      return false;
+    }
+    final signature = queue.map((t) => t.id).toList();
+    try {
+      final sources = <AudioSource>[
+        for (final t in queue) AudioSource.file(t.path ?? t.downloadPath!),
+      ];
+      _gaplessSignature = signature;
+      _gaplessActive = true;
+      await player.setAudioSources(sources, initialIndex: index);
+      await _applySessionPrefs();
+      await _applyStartOptions(queue[index]);
+      await player.play();
+      _sourceLoaded = true;
+      unawaited(_ensureEqualizerApplied());
+      lastError = null;
+      return true;
+    } catch (e) {
+      debugPrint('gapless failed: $e');
+      _gaplessActive = false;
+      _gaplessSignature = const <String>[];
+      return false;
+    }
+  }
+
+  /// Drops a stale concatenated source after the queue changes. The current
+  /// track is reloaded on the single-track path so auto-advance stays correct.
+  Future<void> _invalidateGapless() async {
+    if (!_gaplessActive) return;
+    _gaplessActive = false;
+    _gaplessSignature = const <String>[];
+    final idx = queueIndex;
+    if (idx >= 0 && idx < queue.length) {
+      final pos = player.position;
+      await _playTrack(queue[idx]);
+      try {
+        await player.seek(pos);
+      } catch (_) {
+        // Source not seekable.
+      }
+    }
+  }
+
+  Future<void> _handleGaplessCompleted() async {
+    if (sleepUntilEnd) {
+      sleepUntilEnd = false;
+      await player.pause();
+      final prefs = await _getPrefs();
+      await prefs.setBool(_keySleepUntilEnd, false);
+      notifyListeners();
+      return;
+    }
+    if (endAction == 'pause') {
+      await player.pause();
+      notifyListeners();
+      return;
+    }
+    if (repeat == NiRepeatMode.one) {
+      await player.seek(Duration.zero);
+      await player.play();
+      return;
+    }
+    if (endAction == 'repeat' || repeat == NiRepeatMode.all) {
+      await player.seek(Duration.zero, index: 0);
+      await player.play();
+      return;
+    }
+    await player.pause();
+    notifyListeners();
+  }
+
+  Future<void> setGaplessEnabled(bool value) async {
+    gaplessEnabled = value;
+    final prefs = await _getPrefs();
+    await prefs.setBool(_keyGapless, value);
+    if (!value) await _invalidateGapless();
     notifyListeners();
   }
 
@@ -1503,6 +1662,7 @@ class AppState extends ChangeNotifier {
     }
     queueVersion++;
     unawaited(_saveLibrary());
+    unawaited(_invalidateGapless());
     await _saveQueue();
     notifyListeners();
   }
@@ -1561,6 +1721,7 @@ class AppState extends ChangeNotifier {
     _rebuildIndexes();
     unawaited(_saveLibrary());
     unawaited(_savePlaylists());
+    unawaited(_invalidateGapless());
     await _saveQueue();
     notifyListeners();
   }
@@ -1598,6 +1759,7 @@ class AppState extends ChangeNotifier {
         'carMode': carMode,
         'shuffle': shuffle,
         'cacheOnlineAudio': cacheOnlineAudio,
+        'gapless': gaplessEnabled,
         'textScale': textScale,
         'librarySort': librarySort.name,
         'eqPreset': eqPreset,
@@ -1718,6 +1880,28 @@ class AppState extends ChangeNotifier {
         jsonEncode(favoriteStations.map((track) => track.toJson()).toList()),
       );
     }
+    final restoredSettings = extras['settings'];
+    if (restoredSettings is Map<String, dynamic>) {
+      if (restoredSettings['gapless'] is bool) {
+        await setGaplessEnabled(restoredSettings['gapless'] as bool);
+      }
+      if (restoredSettings['cacheOnlineAudio'] is bool) {
+        await setCacheOnlineAudio(restoredSettings['cacheOnlineAudio'] as bool);
+      }
+      if (restoredSettings['shuffle'] is bool) {
+        await setShuffleMode(restoredSettings['shuffle'] as bool);
+      }
+      if (restoredSettings['skipIntroSeconds'] is num) {
+        await setSkipIntro(
+          (restoredSettings['skipIntroSeconds'] as num).toInt(),
+        );
+      }
+      if (restoredSettings['skipOutroSeconds'] is num) {
+        await setSkipOutro(
+          (restoredSettings['skipOutroSeconds'] as num).toInt(),
+        );
+      }
+    }
     notifyListeners();
   }
 
@@ -1794,6 +1978,7 @@ class AppState extends ChangeNotifier {
     }
     queueVersion++;
     unawaited(_saveLibrary());
+    unawaited(_invalidateGapless());
     await _saveQueue();
     notifyListeners();
   }
@@ -1838,6 +2023,8 @@ class AppState extends ChangeNotifier {
   Future<void> clearQueue() async {
     await player.stop();
     _sourceLoaded = false;
+    _gaplessActive = false;
+    _gaplessSignature = const <String>[];
     queue = <Track>[];
     queueVersion++;
     queueIndex = -1;
@@ -1940,6 +2127,7 @@ class AppState extends ChangeNotifier {
       queueIndex++;
     }
     queueVersion++;
+    unawaited(_invalidateGapless());
     unawaited(_saveQueue());
     notifyListeners();
   }
@@ -1955,6 +2143,7 @@ class AppState extends ChangeNotifier {
       queueIndex--;
     }
     queueVersion++;
+    unawaited(_invalidateGapless());
     unawaited(_saveQueue());
     notifyListeners();
   }
@@ -2164,6 +2353,22 @@ class AppState extends ChangeNotifier {
     final bytes = await scannerService.getAlbumArt(albumId);
     albumArtCache[albumId] = bytes;
     return bytes;
+  }
+
+  /// Persists decoded artwork to a temp file so native decoding happens once
+  /// per album, even across app restarts. The in-memory map still handles the
+  /// common case inside one session.
+  Future<String?> albumArtPath(int albumId) async {
+    final bytes = await albumArt(albumId);
+    if (bytes == null || bytes.isEmpty) {
+      return null;
+    }
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/niusic_art_$albumId.jpg');
+    if (!await file.exists()) {
+      await file.writeAsBytes(bytes, flush: true);
+    }
+    return file.path;
   }
 
   /// Retries the current track after a playback error.
@@ -2758,6 +2963,7 @@ class AppState extends ChangeNotifier {
     unawaited(_durationSub?.cancel());
     unawaited(_errorSub?.cancel());
     unawaited(_icySub?.cancel());
+    unawaited(_currentIndexSub?.cancel());
     unawaited(player.dispose());
     streamService.dispose();
     downloadService.dispose();

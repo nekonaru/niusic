@@ -278,6 +278,11 @@ class AppStrings {
   String get cacheOnlineDesc => isId
       ? 'Simpan audio streaming saat diputar untuk putar ulang offline.'
       : 'Cache streaming audio while playing for offline replay.';
+  String get gaplessPlayback =>
+      isId ? 'Putaran tanpa jeda' : 'Gapless playback';
+  String get gaplessPlaybackDesc => isId
+      ? 'Sambung lagu lokal berurutan tanpa jeda. Nonaktifkan jika ada masalah.'
+      : 'Join sequential local tracks without a gap. Turn off if you notice issues.';
   String get topStations => isId ? 'Terpopuler' : 'Top stations';
   String get stationFavorites => isId ? 'Stasiun favorit' : 'Favorite stations';
   String get nowOnRadio => isId ? 'Sedang diputar' : 'Now playing';

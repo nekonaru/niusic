@@ -1,5 +1,16 @@
 # Changelog
 
+## v16.0.0
+
+Kontinuitas pemutaran.
+
+### Peningkatan
+
+- **Putaran tanpa jeda.** Antrean lokal bisa diputar sebagai satu sumber native yang tersambung. Fungsi murni menolak lagu online, radio, dan file hilang. Fitur ini opsional sampai diverifikasi di perangkat.
+- **Pemulihan sesi media.** Notifikasi media diterbitkan ulang saat aplikasi dibuka kembali sehingga judul, posisi, dan status putar kembali cocok setelah layanan dibuat ulang.
+- **Cache sampul persisten.** Album art yang sudah didekode disimpan ke file sementara dan dipakai ulang setelah aplikasi dibuka, tanpa memanggil kanal native tiap render.
+- **Pemulihan lebih lengkap.** Cadangan kini menerapkan kembali pengaturan gapless, cache online, acak, dan lewati intro atau outro.
+
 ## v15.1.0
 
 Peningkatan keandalan hybrid.

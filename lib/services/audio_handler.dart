@@ -29,6 +29,16 @@ class NiusicAudioHandler extends BaseAudioHandler with QueueHandler {
   /// Stop notification button.
   final Future<void> Function() onStopPlayback;
 
+  /// Republishes the last snapshot after the system recreates the service.
+  /// audio_service keeps the [playbackState] and [mediaItem] streams alive, so
+  /// re-adding the cached values restores the notification without waiting for
+  /// the next position tick from the app.
+  void resync() {
+    playbackState.add(playbackState.value);
+    final item = mediaItem.value;
+    if (item != null) mediaItem.add(item);
+  }
+
   /// Publishes the current playback snapshot into the notification.
   void sync({
     required bool playing,
