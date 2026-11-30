@@ -1,5 +1,14 @@
 # Changelog
 
+## v15.1.0
+
+Peningkatan keandalan hybrid.
+
+### Peningkatan
+
+- **Ulangi URL stream.** Resolusi audio online mencoba sekali lagi dan menghapus URL cache yang usang sebelum gagal.
+- **Rincian penyimpanan.** Pengaturan memisahkan ukuran unduhan dari ukuran cache.
+
 ## v15.0.0
 
 Konektivitas hybrid.

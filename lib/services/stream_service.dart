@@ -369,19 +369,34 @@ class StreamService {
     if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
       return cached.url;
     }
-    final manifest = await _client.videos.streamsClient.getManifest(videoId);
-    final audio = manifest.audioOnly.sortByBitrate();
-    if (audio.isEmpty) {
-      throw StateError('No audio streams for video $videoId');
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final manifest = await _client.videos.streamsClient.getManifest(
+          videoId,
+        );
+        final audio = manifest.audioOnly.sortByBitrate();
+        if (audio.isEmpty) {
+          throw StateError('No audio streams for video $videoId');
+        }
+        final picked = audioQuality == 'low' ? audio.last : audio.first;
+        final url = picked.url.toString();
+        // Googlevideo URLs expire. Cache in memory for 1 hour.
+        _urlCache[videoId] = _CachedUrl(
+          url,
+          DateTime.now().add(const Duration(hours: 1)),
+        );
+        return url;
+      } catch (e) {
+        lastError = e;
+        _urlCache.remove(videoId);
+      }
     }
-    final picked = audioQuality == 'low' ? audio.last : audio.first;
-    final url = picked.url.toString();
-    // Googlevideo URLs expire. Cache in memory for 1 hour.
-    _urlCache[videoId] = _CachedUrl(
-      url,
-      DateTime.now().add(const Duration(hours: 1)),
-    );
-    return url;
+    throw StateError('resolve failed: $lastError');
+  }
+
+  void invalidateUrl(String videoId) {
+    _urlCache.remove(videoId);
   }
 
   void dispose() {

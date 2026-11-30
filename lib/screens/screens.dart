@@ -1757,8 +1757,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '15.0.0';
-  static const String buildNumber = '47';
+  static const String version = '15.1.0';
+  static const String buildNumber = '48';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2493,6 +2493,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
+              FutureBuilder<int>(
+                future: state.totalDownloadBytes(),
+                builder: (context, snap) {
+                  final mb = (snap.data ?? 0) / (1024 * 1024);
+                  return ListTile(
+                    leading: Icon(
+                      Icons.download,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      '${strings.downloadsSize}: ${mb.toStringAsFixed(1)} MB',
+                    ),
+                  );
+                },
+              ),
+              _divider(),
               FutureBuilder<int>(
                 future: state.storageBytes(),
                 builder: (context, snap) {

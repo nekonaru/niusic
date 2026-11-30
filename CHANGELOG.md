@@ -1,5 +1,14 @@
 # Changelog
 
+## v15.1.0
+
+Hybrid reliability pass.
+
+### Improvements
+
+- **Stream URL retry.** Online audio resolution retries once and invalidates stale cached URLs before failing.
+- **Storage breakdown.** Settings now separates downloaded audio size from cache size.
+
 ## v15.0.0
 
 Hybrid connectivity.
