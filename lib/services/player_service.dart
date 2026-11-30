@@ -70,7 +70,6 @@ const String _keyCacheOnline = 'cache_online_audio';
 const String _keyFavoriteStations = 'favorite_stations_v1';
 const String _keyImmersive = 'immersive_player';
 const String _keyLibraryGrid = 'library_grid';
-const String _keyOfflineMode = 'offline_mode';
 const String _keyResumePositions = 'resume_positions_v1';
 const String _keySkipIntro = 'skip_intro_seconds';
 const String _keySkipOutro = 'skip_outro_seconds';
@@ -254,7 +253,6 @@ class AppState extends ChangeNotifier {
   bool cacheOnlineAudio = false;
   bool immersivePlayer = false;
   bool libraryGrid = false;
-  bool offlineMode = false;
   final Map<String, int> resumePositions = <String, int>{};
   final Map<String, double> replayGains = <String, double>{};
   int skipIntroSeconds = 0;
@@ -511,10 +509,9 @@ class AppState extends ChangeNotifier {
     sleepFade = prefs.getBool(_keySleepFade) ?? true;
     skipSilence = prefs.getBool(_keySkipSilence) ?? false;
     pitch = prefs.getDouble(_keyPitch) ?? 1;
-    cacheOnlineAudio = prefs.getBool(_keyCacheOnline) ?? false;
+    cacheOnlineAudio = prefs.getBool(_keyCacheOnline) ?? true;
     immersivePlayer = prefs.getBool(_keyImmersive) ?? false;
     libraryGrid = prefs.getBool(_keyLibraryGrid) ?? false;
-    offlineMode = prefs.getBool(_keyOfflineMode) ?? false;
     skipIntroSeconds = prefs.getInt(_keySkipIntro) ?? 0;
     skipOutroSeconds = prefs.getInt(_keySkipOutro) ?? 0;
     bufferPreset = prefs.getInt(_keyBufferPreset) ?? 1;
@@ -1569,6 +1566,161 @@ class AppState extends ChangeNotifier {
   }
 
   /// Merges a backup into the current library without duplicates.
+  /// All user data beyond library and playlists, for portable backups.
+  Map<String, dynamic> backupExtras() {
+    return <String, dynamic>{
+      'metaAlbum': metaAlbum,
+      'moods': trackMoods,
+      'lyricsCache': lyricsCache,
+      'resumePositions': resumePositions,
+      'replayGains': replayGains,
+      'queuePresets': queuePresets.map((preset) => preset.toJson()).toList(),
+      'favoriteStations': favoriteStations
+          .map((track) => track.toJson())
+          .toList(),
+      'playCounts': playCounts,
+      'listenStats': listenSecondsByDay,
+      'settings': <String, dynamic>{
+        'language': language,
+        'theme': theme.name,
+        'accent': accent,
+        'volume': volume,
+        'playbackRate': playbackRate,
+        'pitch': pitch,
+        'skipIntroSeconds': skipIntroSeconds,
+        'skipOutroSeconds': skipOutroSeconds,
+        'bufferPreset': bufferPreset,
+        'endAction': endAction,
+        'sleepFade': sleepFade,
+        'sleepUntilEnd': sleepUntilEnd,
+        'focusMode': focusMode,
+        'reduceMotion': reduceMotion,
+        'carMode': carMode,
+        'shuffle': shuffle,
+        'cacheOnlineAudio': cacheOnlineAudio,
+        'textScale': textScale,
+        'librarySort': librarySort.name,
+        'eqPreset': eqPreset,
+      },
+    };
+  }
+
+  /// Restores optional data from a v2 backup.
+  Future<void> applyBackupExtras(Map<String, dynamic> extras) async {
+    final prefs = await _getPrefs();
+    if (extras['metaAlbum'] is Map<String, dynamic>) {
+      metaAlbum.clear();
+      (extras['metaAlbum'] as Map<String, dynamic>).forEach((key, value) {
+        if (value is String && value.isNotEmpty) metaAlbum[key] = value;
+      });
+      await prefs.setString(
+        _keyMetaOverrides,
+        jsonEncode(<String, dynamic>{
+          for (final entry in metaTitle.entries)
+            entry.key: {'title': entry.value},
+          for (final entry in metaArtist.entries)
+            entry.key: {
+              'title': metaTitle[entry.key] ?? '',
+              'artist': entry.value,
+            },
+          for (final entry in metaAlbum.entries)
+            entry.key: {
+              'title': metaTitle[entry.key] ?? '',
+              'artist': metaArtist[entry.key] ?? '',
+              'album': entry.value,
+            },
+        }),
+      );
+    }
+    if (extras['moods'] is Map<String, dynamic>) {
+      trackMoods
+        ..clear()
+        ..addAll(
+          (extras['moods'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, value as String),
+          ),
+        );
+      await prefs.setString(_keyMoods, jsonEncode(trackMoods));
+    }
+    if (extras['lyricsCache'] is Map<String, dynamic>) {
+      lyricsCache
+        ..clear()
+        ..addAll(
+          (extras['lyricsCache'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, value as Map<String, dynamic>),
+          ),
+        );
+      await prefs.setString(_keyLyricsCache, jsonEncode(lyricsCache));
+    }
+    if (extras['resumePositions'] is Map<String, dynamic>) {
+      resumePositions
+        ..clear()
+        ..addAll(
+          (extras['resumePositions'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toInt()),
+          ),
+        );
+      await prefs.setString(_keyResumePositions, jsonEncode(resumePositions));
+    }
+    if (extras['playCounts'] is Map<String, dynamic>) {
+      playCounts
+        ..clear()
+        ..addAll(
+          (extras['playCounts'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toInt()),
+          ),
+        );
+      await prefs.setString(_keyPlayCounts, jsonEncode(playCounts));
+    }
+    if (extras['replayGains'] is Map<String, dynamic>) {
+      replayGains
+        ..clear()
+        ..addAll(
+          (extras['replayGains'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toDouble()),
+          ),
+        );
+      await prefs.setString(_keyReplayGain, jsonEncode(replayGains));
+    }
+    if (extras['listenStats'] is Map<String, dynamic>) {
+      listenSecondsByDay
+        ..clear()
+        ..addAll(
+          (extras['listenStats'] as Map<String, dynamic>).map(
+            (key, value) => MapEntry(key, (value as num).toInt()),
+          ),
+        );
+      await prefs.setString(_keyStats, jsonEncode(listenSecondsByDay));
+    }
+    if (extras['queuePresets'] is List) {
+      queuePresets
+        ..clear()
+        ..addAll(
+          (extras['queuePresets'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(QueuePreset.fromJson),
+        );
+      await prefs.setString(
+        _keyQueuePresets,
+        jsonEncode(queuePresets.map((preset) => preset.toJson()).toList()),
+      );
+    }
+    if (extras['favoriteStations'] is List) {
+      favoriteStations
+        ..clear()
+        ..addAll(
+          (extras['favoriteStations'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(Track.fromJson),
+        );
+      await prefs.setString(
+        _keyFavoriteStations,
+        jsonEncode(favoriteStations.map((track) => track.toJson()).toList()),
+      );
+    }
+    notifyListeners();
+  }
+
   Future<int> importBackup(List<Track> tracks, List<Playlist> imported) async {
     var added = 0;
     final ids = library.map((t) => t.id).toSet();
@@ -2245,13 +2397,6 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Effects not ready yet.
     }
-  }
-
-  Future<void> setOfflineMode(bool value) async {
-    offlineMode = value;
-    final prefs = await _getPrefs();
-    await prefs.setBool(_keyOfflineMode, value);
-    notifyListeners();
   }
 
   bool isFavoriteStation(String uuid) =>

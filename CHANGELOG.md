@@ -1,5 +1,17 @@
 # Changelog
 
+## v15.0.0
+
+Hybrid connectivity.
+
+### Improvements
+
+- **Offline mode removed.** The global network kill switch and all feature guards are gone. Local playback and online streaming work side by side.
+- **Per-feature retry.** Chart, search, radio, and lyrics now show a Retry button when a request fails instead of being disabled.
+- **Online cache default.** Caching streamed audio is enabled by default, so played online tracks can be replayed without a connection.
+- **Fuller backup.** Backup JSON now includes moods, lyrics cache, resume positions, replay gains, queue presets, favorite stations, play counts, listening stats, and settings. Restore reapplies user data.
+- **Network section.** Settings explains the hybrid behavior and cache option instead of offering an offline switch.
+
 ## v14.0.0
 
 Deep pass on existing features.

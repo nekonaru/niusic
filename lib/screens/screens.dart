@@ -569,10 +569,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadChart() async {
-    if (widget.state.offlineMode) {
-      setState(() => chartLoaded = true);
-      return;
-    }
     try {
       final items = await widget.state.chartService.topTracks(limit: 10);
       if (!mounted) return;
@@ -974,6 +970,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
+        if (chartLoaded && chart.isEmpty)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.wifi_off),
+              title: Text(strings.searchError),
+              trailing: TextButton(
+                onPressed: _loadChart,
+                child: Text(strings.retry),
+              ),
+            ),
+          ),
         if (topPlayed.isNotEmpty) ...[
           _sectionTitle(strings.mostPlayed, Icons.trending_up),
           const SizedBox(height: 12),
@@ -1750,8 +1757,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '14.0.0';
-  static const String buildNumber = '46';
+  static const String version = '15.0.0';
+  static const String buildNumber = '47';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2137,14 +2144,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: state.cacheOnlineAudio,
                 onChanged: (value) => state.setCacheOnlineAudio(value),
               ),
-              _divider(),
-              SwitchListTile(
-                secondary: const Icon(Icons.wifi_off),
-                title: Text(strings.offlineMode),
-                subtitle: Text(strings.offlineModeDesc),
-                value: state.offlineMode,
-                onChanged: state.setOfflineMode,
-              ),
               _settingRow(
                 icon: Icons.tune,
                 title: strings.pitch,
@@ -2480,6 +2479,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+        _label(context, strings.networkSection),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(Icons.cloud_off),
+            title: Text(strings.networkInfo),
+            subtitle: Text(strings.cacheOnlineDesc),
+          ),
+        ),
         _label(context, strings.storage),
         Card(
           clipBehavior: Clip.antiAlias,
@@ -2522,6 +2530,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     playlists: state.playlists,
                     metaTitle: state.metaTitle,
                     metaArtist: state.metaArtist,
+                    extras: state.backupExtras(),
                   );
                 },
               ),
@@ -2539,6 +2548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     backup.tracks,
                     backup.playlists,
                   );
+                  await state.applyBackupExtras(backup.extras);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(strings.restoreDone(added))),
@@ -2729,13 +2739,6 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () async {
       final query = value.trim();
-      if (widget.state.offlineMode) {
-        setState(() {
-          failed = true;
-          searched = false;
-        });
-        return;
-      }
       if (query.isEmpty) {
         setState(() {
           results = <VideoResult>[];
@@ -2846,7 +2849,17 @@ class _SearchScreenState extends State<SearchScreen> {
         else if (failed)
           Expanded(
             child: Center(
-              child: Text(strings.searchError, textAlign: TextAlign.center),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(strings.searchError, textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => _onChanged(_controller.text),
+                    child: Text(strings.retry),
+                  ),
+                ],
+              ),
             ),
           )
         else if (searched && _itemCount == 0)
@@ -3385,13 +3398,6 @@ class _LyricsScreenState extends State<LyricsScreen> {
         failed = false;
       });
       _onTick();
-      return;
-    }
-    if (widget.state.offlineMode) {
-      setState(() {
-        loading = false;
-        failed = true;
-      });
       return;
     }
     try {
@@ -4241,13 +4247,6 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
   }
 
   Future<void> _loadTop() async {
-    if (widget.state.offlineMode) {
-      setState(() {
-        loading = false;
-        failed = true;
-      });
-      return;
-    }
     setState(() {
       loading = true;
       failed = false;
@@ -4270,13 +4269,6 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
   }
 
   Future<void> _loadCountry(String country) async {
-    if (widget.state.offlineMode) {
-      setState(() {
-        loading = false;
-        failed = true;
-      });
-      return;
-    }
     setState(() {
       loading = true;
       failed = false;
@@ -4380,7 +4372,14 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
         else if (failed)
           Expanded(
             child: Center(
-              child: Text(strings.searchError, textAlign: TextAlign.center),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(strings.searchError, textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  FilledButton(onPressed: _loadTop, child: Text(strings.retry)),
+                ],
+              ),
             ),
           )
         else if (stations.isEmpty)

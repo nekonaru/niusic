@@ -15,12 +15,10 @@ void main() {
     addTearDown(state.dispose);
     await state.setImmersivePlayer(true);
     await state.setLibraryGrid(true);
-    await state.setOfflineMode(true);
     await state.setAccent('system');
     await state.load();
     expect(state.immersivePlayer, isTrue);
     expect(state.libraryGrid, isTrue);
-    expect(state.offlineMode, isTrue);
     expect(state.accent, 'system');
   });
 }

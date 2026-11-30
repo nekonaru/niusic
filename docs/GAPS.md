@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-11-27. Comparison: Niusic v14.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-11-27. Comparison: Niusic v15.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -36,6 +36,7 @@ Date: 2026-11-27. Comparison: Niusic v14.0.0 against Auralys (Android Kotlin/Met
 
 - **Advanced playback.** Resume position, intro/outro skip, track gain, buffer presets, A-B loop, EQ presets, focus mode, end action.
 - **System integration.** 4x2 playlist widget, VIEW intent for audio files, MediaStore artwork in the media notification.
+- **Hybrid connectivity.** Offline switch removed, per-feature retry, stream cache default, fuller backup/restore.
 - **Deep feature pass.** Native album artwork, collection screens, playback retry, top artists/albums, lyric seeking, radio favorite playback, shuffle persistence.
 - **Platform polish.** Car mode and 28-day listening heatmap.
 - **Feature expansion.** Daily mix, mood tags, quick actions, sleep presets, lyrics cache, share selected.

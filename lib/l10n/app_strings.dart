@@ -367,4 +367,9 @@ class AppStrings {
   String get topArtists => isId ? 'Artis teratas' : 'Top artists';
   String get topAlbums => isId ? 'Album teratas' : 'Top albums';
   String get playsShort => isId ? 'putaran' : 'plays';
+
+  String get networkSection => isId ? 'Jaringan' : 'Network';
+  String get networkInfo => isId
+      ? 'Lagu lokal diputar tanpa jaringan. Streaming dan lirik online dipakai saat koneksi tersedia.'
+      : 'Local tracks play without a connection. Streaming and online lyrics work when connected.';
 }

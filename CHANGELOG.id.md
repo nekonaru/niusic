@@ -1,5 +1,17 @@
 # Changelog
 
+## v15.0.0
+
+Konektivitas hybrid.
+
+### Peningkatan
+
+- **Mode offline dihapus.** Sakelar jaringan global dan semua pengaman fitur dihapus. Pemutaran lokal dan streaming online berjalan berdampingan.
+- **Ulangi per fitur.** Chart, pencarian, radio, dan lirik menampilkan tombol Ulangi saat request gagal, bukan dinonaktifkan.
+- **Cache online default.** Cache audio streaming aktif secara default sehingga lagu online yang pernah diputar bisa diputar ulang tanpa koneksi.
+- **Cadangan lengkap.** JSON cadangan kini memuat suasana, cache lirik, posisi lanjut, gain, preset antrean, stasiun favorit, jumlah putar, statistik, dan pengaturan. Pemulihan menerapkan data tersebut.
+- **Bagian Jaringan.** Pengaturan menjelaskan perilaku hybrid dan opsi cache, bukan sakelar offline.
+
 ## v14.0.0
 
 Pendalaman fitur yang sudah ada.

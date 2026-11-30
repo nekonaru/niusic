@@ -15,14 +15,16 @@ class BackupService {
     required List<Playlist> playlists,
     required Map<String, String> metaTitle,
     required Map<String, String> metaArtist,
+    Map<String, dynamic>? extras,
   }) async {
     final payload = <String, dynamic>{
-      'format': 'niusic_backup_v1',
+      'format': 'niusic_backup_v2',
       'exportedAt': DateTime.now().toIso8601String(),
       'library': library.map((t) => t.toJson()).toList(),
       'playlists': playlists.map((p) => p.toJson()).toList(),
       'metaTitle': metaTitle,
       'metaArtist': metaArtist,
+      ...?extras,
     };
     final temp = await getTemporaryDirectory();
     final file = File('${temp.path}/niusic_backup.json');
@@ -40,7 +42,14 @@ class BackupService {
     }
   }
 
-  Future<({List<Track> tracks, List<Playlist> playlists})?> importJson() async {
+  Future<
+    ({
+      List<Track> tracks,
+      List<Playlist> playlists,
+      Map<String, dynamic> extras,
+    })?
+  >
+  importJson() async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
@@ -50,7 +59,8 @@ class BackupService {
     }
     final decoded = jsonDecode(await File(files.first.path!).readAsString());
     if (decoded is! Map<String, dynamic> ||
-        decoded['format'] != 'niusic_backup_v1') {
+        (decoded['format'] != 'niusic_backup_v1' &&
+            decoded['format'] != 'niusic_backup_v2')) {
       throw const FormatException('Not a Niusic backup file');
     }
     final libraryRaw = decoded['library'];
@@ -70,7 +80,19 @@ class BackupService {
         playlists.add(Playlist.fromJson(item));
       }
     }
-    return (tracks: tracks, playlists: playlists);
+    final extras = <String, dynamic>{
+      for (final entry in decoded.entries)
+        if (!const <String>{
+          'format',
+          'exportedAt',
+          'library',
+          'playlists',
+          'metaTitle',
+          'metaArtist',
+        }.contains(entry.key))
+          entry.key: entry.value,
+    };
+    return (tracks: tracks, playlists: playlists, extras: extras);
   }
 
   Future<String> exportCsv(List<MapEntry<String, int>> stats) async {
