@@ -1,5 +1,25 @@
 # Changelog
 
+## v18.0.0
+
+Perombakan keandalan.
+
+### Perbaikan bug
+
+- **Salah lagu setelah tap cepat.** Permintaan pemutaran kini membawa token, dan permintaan lama yang lambat tidak bisa lagi menimpa lagu yang terakhir kamu pilih.
+- **Lompat banyak lagu di akhir.** Auto-lanjut dari jendela outro dan dari status selesai dijaga, jadi hanya maju sekali.
+- **Hapus lagu yang sedang diputar.** Menghapus item antrean aktif kini berpindah ke lagu berikutnya, bukan meninggalkan audio lama tetap berbunyi.
+- **Putar setelah lagu habis.** Menekan play pada lagu yang sudah selesai memulai ulang dari awal, bukan diam saja.
+- **Audio dibuka saat aplikasi berjalan.** Membuka file audio tidak lagi bergantung pada cold start. File diproses lewat onNewIntent dan dikirim ke aplikasi. Membuka file yang sama tidak menduplikasi salinan.
+
+### Peningkatan
+
+- **Pemutaran latar.** Izin WAKE_LOCK ditambahkan sesuai kebutuhan layanan media, dan foreground service tetap hidup saat pause.
+- **Izin notifikasi.** Android 13 ke atas kini meminta izin notifikasi media saat pemutaran pertama, bukan hanya dari Pengaturan.
+- **Tanpa macet di UI thread.** Pemindaian MediaStore, pembacaan sampul album, dan penyalinan file masuk berjalan di executor latar.
+- **Startup lebih cepat.** Tab baru dibangun saat pertama dibuka, jadi layar tersembunyi tidak lagi memanggil jaringan saat peluncuran.
+- **Future stabil.** Ukuran penyimpanan, ukuran unduhan, sampul album, dan parameter equalizer di-cache, tidak diminta ulang tiap rebuild.
+
 ## v17.0.0
 
 UI pemutaran lebih halus dan aksesibilitas.

@@ -1,5 +1,25 @@
 # Changelog
 
+## v18.0.0
+
+Reliability overhaul.
+
+### Bug fixes
+
+- **Wrong track after fast taps.** Playback requests now carry a token, and an older, slower request can no longer override the track you picked last.
+- **Multi-skip at track end.** Auto-advance from the outro window and from completion is guarded, so it advances exactly once.
+- **Removing the playing track.** Removing the current queue item now switches playback to its successor instead of leaving the old audio running.
+- **Play after the end.** Pressing play on a finished track restarts it instead of doing nothing.
+- **Audio opened while running.** Opening an audio file no longer depends on a cold start. The file is processed through onNewIntent and pushed to the app. Reopening the same file reuses one copy instead of duplicating it.
+
+### Improvements
+
+- **Background playback.** Added the WAKE_LOCK permission required by the media service and kept the foreground service alive while paused.
+- **Notification permission.** Android 13 plus now asks for the media notification permission on first playback, not only from Settings.
+- **No UI thread stalls.** MediaStore scanning, album artwork reads, and incoming file copies run on a background executor.
+- **Faster startup.** Tabs mount only when first opened, so hidden screens no longer fire network calls at launch.
+- **Stable futures.** Storage size, download size, album art, and equalizer parameters are cached instead of being re-requested on every rebuild.
+
 ## v17.0.0
 
 Smoother playback UI and accessibility.

@@ -16,6 +16,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import com.ryanheise.audioservice.AudioServiceActivity
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Handles the widget update channel, the notification permission channel, and
@@ -31,27 +32,50 @@ class MainActivity : AudioServiceActivity() {
     private val intentChannelName = "niusic/intent"
     private val artworkChannelName = "niusic/artwork"
 
+    // Disk and MediaStore work never runs on the UI thread.
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private var intentChannel: MethodChannel? = null
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIncomingAudio(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // singleTop: opening an audio file while the app runs lands here,
+        // not in onCreate.
         handleIncomingAudio(intent)
     }
 
     private fun handleIncomingAudio(incoming: Intent?) {
         if (incoming?.action != Intent.ACTION_VIEW) return
         val uri = incoming.data ?: return
-        try {
-            val dir = File(filesDir, "incoming")
-            dir.mkdirs()
-            val dest = File(dir, "${System.currentTimeMillis()}.audio")
-            contentResolver.openInputStream(uri)?.use { input ->
-                dest.outputStream().use { output -> input.copyTo(output) }
-            } ?: return
-            getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
-                .edit()
-                .putString("flutter.pending_audio", dest.absolutePath)
-                .apply()
-        } catch (_: Exception) {
-            // Unreadable URI, ignore.
+        ioExecutor.execute {
+            try {
+                val dir = File(filesDir, "incoming")
+                dir.mkdirs()
+                // Stable name per URI, so reopening the same file does not
+                // create a duplicate copy and a duplicate library entry.
+                val name = "incoming_" +
+                    Integer.toHexString(uri.toString().hashCode()) + ".audio"
+                val dest = File(dir, name)
+                if (!dest.exists()) {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output -> input.copyTo(output) }
+                    } ?: return@execute
+                }
+                getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+                    .edit()
+                    .putString("flutter.pending_audio", dest.absolutePath)
+                    .apply()
+                runOnUiThread {
+                    intentChannel?.invokeMethod("incoming", dest.absolutePath, null)
+                }
+            } catch (_: Exception) {
+                // Unreadable URI, ignore.
+            }
         }
     }
 
@@ -113,8 +137,12 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, intentChannelName)
-            .setMethodCallHandler { call, result ->
+        val intentChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            intentChannelName
+        )
+        this.intentChannel = intentChannel
+        intentChannel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getPending" -> {
                         val prefs = getSharedPreferences(
@@ -139,7 +167,11 @@ class MainActivity : AudioServiceActivity() {
                         if (id == null || id <= 0) {
                             result.success(null)
                         } else {
-                            result.success(readAlbumArt(id))
+                            // Reading artwork touches disk, keep it off the UI thread.
+                            ioExecutor.execute {
+                                val art = readAlbumArt(id)
+                                runOnUiThread { result.success(art) }
+                            }
                         }
                     }
                     else -> result.notImplemented()
@@ -159,10 +191,17 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "scanLibrary" -> {
-                        try {
-                            result.success(scanLibrary())
-                        } catch (e: Exception) {
-                            result.error("scan_failed", e.message, null)
+                        // A full MediaStore query can take seconds on big
+                        // libraries, so it runs on the IO executor.
+                        ioExecutor.execute {
+                            try {
+                                val scanned = scanLibrary()
+                                runOnUiThread { result.success(scanned) }
+                            } catch (e: Exception) {
+                                runOnUiThread {
+                                    result.error("scan_failed", e.message, null)
+                                }
+                            }
                         }
                     }
                     else -> result.notImplemented()

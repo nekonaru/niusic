@@ -33,7 +33,9 @@ Future<void> main() async {
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.niusic.app.channel.audio',
         androidNotificationChannelName: 'Niusic playback',
-        androidNotificationOngoing: true,
+        // Keeps the foreground service alive while paused so resuming from
+        // the background cannot hit ForegroundServiceStartNotAllowedException.
+        androidStopForegroundOnPause: false,
       ),
     );
     state.audioHandler = handler;
@@ -57,6 +59,20 @@ class _NiusicAppState extends State<NiusicApp> {
   int index = 0;
   bool loaded = false;
   String? loadError;
+
+  // Tabs mount the first time they are opened. IndexedStack used to build all
+  // five at startup, firing network calls for screens the user never saw.
+  final Set<int> _visitedTabs = <int>{0};
+
+  Widget _tab(int index, Widget child) =>
+      _visitedTabs.contains(index) ? child : const SizedBox.shrink();
+
+  void _selectTab(int value) {
+    setState(() {
+      index = value;
+      _visitedTabs.add(value);
+    });
+  }
 
   static final GlobalKey<ScaffoldMessengerState> messengerKey =
       GlobalKey<ScaffoldMessengerState>();
@@ -231,7 +247,7 @@ class _NiusicAppState extends State<NiusicApp> {
   Widget _navBar(AppStrings strings) {
     return NavigationBar(
       selectedIndex: index,
-      onDestinationSelected: (value) => setState(() => index = value),
+      onDestinationSelected: _selectTab,
       destinations: [
         NavigationDestination(icon: Icon(Icons.home), label: strings.home),
         NavigationDestination(
@@ -256,7 +272,7 @@ class _NiusicAppState extends State<NiusicApp> {
     return NavigationRail(
       extended: wide,
       selectedIndex: index,
-      onDestinationSelected: (value) => setState(() => index = value),
+      onDestinationSelected: _selectTab,
       labelType: wide
           ? NavigationRailLabelType.none
           : NavigationRailLabelType.all,
@@ -322,19 +338,25 @@ class _NiusicAppState extends State<NiusicApp> {
     }
     final seed = _seedColor(state);
     final pages = <Widget>[
-      HomeScreen(
-        state: state,
-        strings: strings,
-        onImport: _import,
-        onOpenNowPlaying: _openNowPlaying,
+      _tab(
+        0,
+        HomeScreen(
+          state: state,
+          strings: strings,
+          onImport: _import,
+          onOpenNowPlaying: _openNowPlaying,
+        ),
       ),
-      LibraryScreen(state: state, strings: strings),
-      SearchScreen(state: state, strings: strings),
-      PlaylistsScreen(state: state, strings: strings),
-      SettingsScreen(
-        state: state,
-        strings: strings,
-        onChanged: () => setState(() {}),
+      _tab(1, LibraryScreen(state: state, strings: strings)),
+      _tab(2, SearchScreen(state: state, strings: strings)),
+      _tab(3, PlaylistsScreen(state: state, strings: strings)),
+      _tab(
+        4,
+        SettingsScreen(
+          state: state,
+          strings: strings,
+          onChanged: () => setState(() {}),
+        ),
       ),
     ];
     return MaterialApp(

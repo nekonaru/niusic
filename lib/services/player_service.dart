@@ -125,10 +125,10 @@ class AppState extends ChangeNotifier {
           // With a concatenated source just_audio only emits completed after
           // the final item. Auto-advance between items already happened via
           // currentIndexStream, so only end actions remain here.
-          unawaited(_handleGaplessCompleted());
+          unawaited(_advance.run(_handleGaplessCompleted));
           return;
         }
-        unawaited(next(auto: true));
+        unawaited(_advance.run(() => next(auto: true)));
         return;
       }
       final buffering =
@@ -154,7 +154,9 @@ class AppState extends ChangeNotifier {
           duration > Duration.zero &&
           !(current?.videoId?.startsWith('radio:') ?? false) &&
           duration - d <= Duration(seconds: skipOutroSeconds)) {
-        unawaited(next(auto: true));
+        // The position stream fires several times inside the outro window.
+        // The guard keeps it to a single advance.
+        unawaited(_advance.run(() => next(auto: true)));
       }
       final changed =
           nextSecond != position.inSeconds || duration == Duration.zero;
@@ -315,6 +317,9 @@ class AppState extends ChangeNotifier {
   bool gaplessEnabled = false;
   bool _gaplessActive = false;
   List<String> _gaplessSignature = const <String>[];
+  final PlayRequest _playRequest = PlayRequest();
+  final AdvanceGuard _advance = AdvanceGuard();
+  Future<void> _playChain = Future<void>.value();
   bool onboardingDone = false;
   bool carMode = false;
   final Map<String, String> trackMoods = <String, String>{};
@@ -780,10 +785,25 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     unawaited(initScanner());
+    _listenIncomingAudio();
     unawaited(_consumeIncomingAudio());
   }
 
   static const MethodChannel _intentChannel = MethodChannel('niusic/intent');
+  static const MethodChannel _permissionChannel = MethodChannel(
+    'niusic/permission',
+  );
+  bool _notificationAsked = false;
+
+  /// Listens for audio files opened while the app is already running.
+  /// The native side pushes the copied path after an ACTION_VIEW intent.
+  void _listenIncomingAudio() {
+    _intentChannel.setMethodCallHandler((call) async {
+      if (call.method == 'incoming' && call.arguments is String) {
+        await addPaths(<String>[call.arguments as String]);
+      }
+    });
+  }
 
   Future<void> _consumeIncomingAudio() async {
     try {
@@ -793,6 +813,25 @@ class AppState extends ChangeNotifier {
       }
     } catch (_) {
       // Channel only exists on Android.
+    }
+  }
+
+  /// Asks for the media notification permission once, on the first playback.
+  /// Without it Android 13+ hides the playback controls.
+  Future<void> _ensureNotificationPermission() async {
+    if (_notificationAsked || !Platform.isAndroid) {
+      return;
+    }
+    _notificationAsked = true;
+    try {
+      final granted = await _permissionChannel.invokeMethod<bool>(
+        'areNotificationsGranted',
+      );
+      if (granted != true) {
+        await _permissionChannel.invokeMethod<void>('requestNotifications');
+      }
+    } catch (_) {
+      // Older Android versions do not need it.
     }
   }
 
@@ -1377,9 +1416,19 @@ class AppState extends ChangeNotifier {
     if (index < 0 || index >= queue.length) {
       return;
     }
+    // Every request gets a token. Older, slower requests are dropped so they
+    // can never override the track the user picked last.
+    final token = _playRequest.begin();
+    unawaited(_ensureNotificationPermission());
     // A gapless source is already loaded. Move inside it instead of rebuilding
     // the whole audio source. The currentIndex stream mirrors the move.
     if (_gaplessActive && _gaplessSignatureMatches()) {
+      // Wait for any in-flight request. The token above already made it a
+      // no-op if it has not started yet.
+      await _playChain;
+      if (!_playRequest.isCurrent(token)) {
+        return;
+      }
       if (index == queueIndex) {
         final track = queue[index];
         historyIds.remove(track.id);
@@ -1406,12 +1455,29 @@ class AppState extends ChangeNotifier {
     _recordPlay(track);
     await _saveHistory();
     await _saveQueue();
-    if (gaplessEnabled && !shuffle && await _startGapless(index)) {
-      notifyListeners();
-      return;
-    }
-    await _playTrack(track);
+    await _enqueuePlay(token, () async {
+      if (gaplessEnabled && !shuffle && await _startGapless(index)) {
+        return;
+      }
+      await _playTrack(track);
+    });
     notifyListeners();
+  }
+
+  /// Runs playback work one request at a time. A queued request whose token is
+  /// stale is skipped, so rapid taps end on the last track the user chose.
+  Future<void> _enqueuePlay(int token, Future<void> Function() action) {
+    _playChain = _playChain
+        .then((_) async {
+          if (!_playRequest.isCurrent(token)) {
+            return;
+          }
+          await action();
+        })
+        .catchError((Object error) {
+          debugPrint('playback chain: $error');
+        });
+    return _playChain;
   }
 
   bool _gaplessSignatureMatches() {
@@ -1458,15 +1524,17 @@ class AppState extends ChangeNotifier {
     _gaplessActive = false;
     _gaplessSignature = const <String>[];
     final idx = queueIndex;
-    if (idx >= 0 && idx < queue.length) {
-      final pos = player.position;
+    if (idx < 0 || idx >= queue.length) return;
+    final pos = player.position;
+    final token = _playRequest.begin();
+    await _enqueuePlay(token, () async {
       await _playTrack(queue[idx]);
       try {
         await player.seek(pos);
       } catch (_) {
         // Source not seekable.
       }
-    }
+    });
   }
 
   Future<void> _handleGaplessCompleted() async {
@@ -2030,6 +2098,34 @@ class AppState extends ChangeNotifier {
     return added;
   }
 
+  Future<int>? _storageBytesFuture;
+  Future<int>? _downloadBytesFuture;
+  final Map<int, Future<String?>> _albumArtFutures = <int, Future<String?>>{};
+  Future<AndroidEqualizerParameters>? _eqParamsFuture;
+
+  /// Cached storage size. FutureBuilder must not create a new platform call
+  /// on every rebuild.
+  Future<int> storageBytesCached() => _storageBytesFuture ??= storageBytes();
+
+  Future<int> totalDownloadBytesCached() =>
+      _downloadBytesFuture ??= totalDownloadBytes();
+
+  Future<String?> albumArtPathCached(int albumId) =>
+      _albumArtFutures.putIfAbsent(albumId, () => albumArtPath(albumId));
+
+  Future<AndroidEqualizerParameters> equalizerParameters() {
+    return _eqParamsFuture ??= equalizer.parameters.catchError((Object e) {
+      // Do not cache a failure caused by the platform not being ready yet.
+      _eqParamsFuture = null;
+      throw e;
+    });
+  }
+
+  void _invalidateStorage() {
+    _storageBytesFuture = null;
+    _downloadBytesFuture = null;
+  }
+
   /// Total bytes used by downloaded audio and cached waveforms.
   Future<int> storageBytes() async {
     var total = 0;
@@ -2064,6 +2160,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Nothing to clear.
     }
+    _invalidateStorage();
     notifyListeners();
   }
 
@@ -2218,6 +2315,7 @@ class AppState extends ChangeNotifier {
       _libraryIndex[track.id] = library.length - 1;
       _lowerTitles[track.id] = track.title.toLowerCase();
     }
+    _invalidateStorage();
     await _saveLibrary();
     notifyListeners();
   }
@@ -2246,6 +2344,7 @@ class AppState extends ChangeNotifier {
     if (queueIndex >= 0 && queueIndex < queue.length) {
       queue[queueIndex] = queue[queueIndex].copyWithDownload(path);
     }
+    _invalidateStorage();
     await _saveLibrary();
     notifyListeners();
   }
@@ -2261,6 +2360,7 @@ class AppState extends ChangeNotifier {
         queue[q] = cleared;
       }
     }
+    _invalidateStorage();
     await _saveLibrary();
     notifyListeners();
   }
@@ -2299,10 +2399,29 @@ class AppState extends ChangeNotifier {
     if (index < 0 || index >= queue.length) {
       return;
     }
+    final wasCurrent = index == queueIndex;
     queue.removeAt(index);
-    if (queueIndex >= queue.length) {
-      queueIndex = queue.isEmpty ? -1 : queue.length - 1;
-    } else if (index < queueIndex) {
+    if (queue.isEmpty) {
+      queueIndex = -1;
+      _gaplessActive = false;
+      _gaplessSignature = const <String>[];
+      _sourceLoaded = false;
+      queueVersion++;
+      unawaited(player.stop());
+      unawaited(_saveQueue());
+      notifyListeners();
+      return;
+    }
+    if (wasCurrent) {
+      // The removed track was playing. Point at its successor and actually
+      // switch playback so the UI, audio, and stats all agree.
+      queueIndex = index >= queue.length ? queue.length - 1 : index;
+      queueVersion++;
+      unawaited(_saveQueue());
+      unawaited(playAt(queueIndex));
+      return;
+    }
+    if (index < queueIndex) {
       queueIndex--;
     }
     queueVersion++;
@@ -2895,6 +3014,11 @@ class AppState extends ChangeNotifier {
       }
       await playAt(target);
       return;
+    }
+    // A track that reached the end keeps the player at completed. Pressing
+    // play must restart it instead of doing nothing.
+    if (player.processingState == ProcessingState.completed) {
+      await player.seek(Duration.zero);
     }
     await player.play();
   }

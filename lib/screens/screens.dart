@@ -1757,8 +1757,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '17.0.0';
-  static const String buildNumber = '51';
+  static const String version = '18.0.0';
+  static const String buildNumber = '52';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2321,10 +2321,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     FutureBuilder<AndroidEqualizerParameters>(
-                      future: state.equalizer.parameters,
+                      future: state.equalizerParameters(),
                       builder: (context, snap) {
                         final params = snap.data;
                         if (params == null) {
+                          if (snap.hasError) {
+                            return Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(strings.equalizerUnavailable),
+                            );
+                          }
                           return const Center(
                             child: Padding(
                               padding: EdgeInsets.all(12),
@@ -2525,7 +2531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             children: [
               FutureBuilder<int>(
-                future: state.totalDownloadBytes(),
+                future: state.totalDownloadBytesCached(),
                 builder: (context, snap) {
                   final mb = (snap.data ?? 0) / (1024 * 1024);
                   return ListTile(
@@ -2541,7 +2547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _divider(),
               FutureBuilder<int>(
-                future: state.storageBytes(),
+                future: state.storageBytesCached(),
                 builder: (context, snap) {
                   final mb = (snap.data ?? 0) / (1024 * 1024);
                   return ListTile(
@@ -5344,7 +5350,7 @@ class _AlbumArtImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<String?>(
-      future: state.albumArtPath(albumId),
+      future: state.albumArtPathCached(albumId),
       builder: (context, snap) {
         final path = snap.data;
         if (path == null || path.isEmpty) {
