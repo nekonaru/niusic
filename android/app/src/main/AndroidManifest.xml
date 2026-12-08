@@ -41,6 +41,11 @@
                 <data android:mimeType="audio/*" />
             </intent-filter>
         </activity>
+        <!-- Android Auto: exposes the media browser service in cars. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <receiver
             android:name=".NiusicWidgetProvider"
             android:exported="true">

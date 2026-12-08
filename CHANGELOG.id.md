@@ -1,5 +1,16 @@
 # Changelog
 
+## v20.0.0
+
+Platform dan aksesibilitas.
+
+### Peningkatan
+
+- **Buka file dari Windows.** File audio yang dikirim sebagai argumen, dari "Open with" atau dijatuhkan ke exe, diimpor dan diputar saat peluncuran.
+- **Tombol media.** Tombol play/pause, berikutnya, sebelumnya, dan volume di keyboard desktop berfungsi.
+- **Android Auto.** Aplikasi mendeklarasikan dukungan media untuk Android Auto, sehingga layanan media browser yang ada bisa muncul di mobil.
+- **Aksesibilitas waveform.** Bar pencarian waveform punya label slider dan nilai progres untuk pembaca layar.
+
 ## v19.0.0
 
 Lapisan data dan struktur.

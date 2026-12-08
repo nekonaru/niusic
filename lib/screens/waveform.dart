@@ -83,18 +83,27 @@ class _WaveformBarState extends State<_WaveformBar> {
         ),
       );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (e) => _seekTo(context, e.localPosition),
-      onPanStart: (d) => _seekTo(context, d.localPosition),
-      onPanUpdate: (d) => _seekTo(context, d.localPosition),
-      child: SizedBox(
-        height: 36,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _WaveformPainter(
-            data: data,
-            color: Theme.of(context).colorScheme.primary,
+    final strings = AppStrings(widget.state.language);
+    final fraction = widget.duration <= 0
+        ? 0.0
+        : (widget.state.position.inSeconds / widget.duration).clamp(0.0, 1.0);
+    return Semantics(
+      slider: true,
+      label: strings.seek,
+      value: '${(fraction * 100).round()}%',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (e) => _seekTo(context, e.localPosition),
+        onPanStart: (d) => _seekTo(context, d.localPosition),
+        onPanUpdate: (d) => _seekTo(context, d.localPosition),
+        child: SizedBox(
+          height: 36,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _WaveformPainter(
+              data: data,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
         ),
       ),

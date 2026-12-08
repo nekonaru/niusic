@@ -35,18 +35,30 @@ class VolumeDownIntent extends Intent {
 }
 
 /// Keyboard shortcuts for desktop playback control.
-final Map<ShortcutActivator, Intent> niusicShortcuts =
-    <ShortcutActivator, Intent>{
-      const SingleActivator(LogicalKeyboardKey.space): const TogglePlayIntent(),
-      const SingleActivator(LogicalKeyboardKey.arrowRight):
-          const SeekForwardIntent(5),
-      const SingleActivator(LogicalKeyboardKey.arrowLeft):
-          const SeekBackwardIntent(5),
-      const SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
-          const NextTrackIntent(),
-      const SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
-          const PreviousTrackIntent(),
-      const SingleActivator(LogicalKeyboardKey.arrowUp): const VolumeUpIntent(),
-      const SingleActivator(LogicalKeyboardKey.arrowDown):
-          const VolumeDownIntent(),
-    };
+final Map<ShortcutActivator, Intent>
+niusicShortcuts = <ShortcutActivator, Intent>{
+  const SingleActivator(LogicalKeyboardKey.space): const TogglePlayIntent(),
+  const SingleActivator(LogicalKeyboardKey.arrowRight): const SeekForwardIntent(
+    5,
+  ),
+  const SingleActivator(LogicalKeyboardKey.arrowLeft): const SeekBackwardIntent(
+    5,
+  ),
+  const SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
+      const NextTrackIntent(),
+  const SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
+      const PreviousTrackIntent(),
+  const SingleActivator(LogicalKeyboardKey.arrowUp): const VolumeUpIntent(),
+  const SingleActivator(LogicalKeyboardKey.arrowDown): const VolumeDownIntent(),
+  // Hardware media keys on desktop keyboards.
+  const SingleActivator(LogicalKeyboardKey.mediaPlayPause):
+      const TogglePlayIntent(),
+  const SingleActivator(LogicalKeyboardKey.mediaTrackNext):
+      const NextTrackIntent(),
+  const SingleActivator(LogicalKeyboardKey.mediaTrackPrevious):
+      const PreviousTrackIntent(),
+  const SingleActivator(LogicalKeyboardKey.audioVolumeUp):
+      const VolumeUpIntent(),
+  const SingleActivator(LogicalKeyboardKey.audioVolumeDown):
+      const VolumeDownIntent(),
+};

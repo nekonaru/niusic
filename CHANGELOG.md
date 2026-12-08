@@ -1,5 +1,16 @@
 # Changelog
 
+## v20.0.0
+
+Platform and accessibility.
+
+### Improvements
+
+- **Open files from Windows.** Audio files passed as arguments, from "Open with" or dropped onto the exe, are imported and played at launch.
+- **Media keys.** Play/pause, next, previous, and volume hardware keys work on desktop keyboards.
+- **Android Auto.** The app declares media support for Android Auto, so the existing media browser service can appear in cars.
+- **Waveform accessibility.** The waveform seek bar exposes a slider semantics label and progress value for screen readers.
+
 ## v19.0.0
 
 Data layer and structure.

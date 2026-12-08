@@ -11,13 +11,16 @@ import 'l10n/app_strings.dart';
 import 'screens/onboarding.dart';
 import 'screens/screens.dart';
 import 'services/audio_handler.dart';
+import 'services/launch_paths.dart';
 import 'services/player_service.dart';
 import 'ui/niusic_theme.dart';
 import 'ui/keyboard_shortcuts.dart';
 import 'ui/responsive.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Windows passes "Open with" and dropped-on-exe paths as arguments.
+  final launchPaths = audioLaunchPaths(args);
   final bootPrefs = await SharedPreferences.getInstance();
   AppState.initialBufferPreset = bootPrefs.getInt('buffer_preset') ?? 1;
   final state = AppState();
@@ -42,13 +45,18 @@ Future<void> main() async {
   } catch (_) {
     // Media notification is not available on this platform. The UI still works.
   }
-  runApp(NiusicApp(state: state));
+  runApp(NiusicApp(state: state, launchPaths: launchPaths));
 }
 
 class NiusicApp extends StatefulWidget {
-  const NiusicApp({required this.state, super.key});
+  const NiusicApp({
+    required this.state,
+    this.launchPaths = const <String>[],
+    super.key,
+  });
 
   final AppState state;
+  final List<String> launchPaths;
 
   @override
   State<NiusicApp> createState() => _NiusicAppState();
@@ -85,9 +93,11 @@ class _NiusicAppState extends State<NiusicApp> {
     state.uiEpoch.addListener(_onUiChanged);
     state
         .load()
-        .then((_) {
-          if (mounted) {
-            setState(() => loaded = true);
+        .then((_) async {
+          if (!mounted) return;
+          setState(() => loaded = true);
+          if (widget.launchPaths.isNotEmpty) {
+            await state.openExternalFiles(widget.launchPaths);
           }
         })
         .catchError((Object error) {

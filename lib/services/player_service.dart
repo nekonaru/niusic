@@ -1379,6 +1379,37 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// Opens files handed over by the OS, for example Windows "Open with" or a
+  /// file dropped on the executable. Existing library entries are reused and
+  /// the first file starts playing.
+  Future<void> openExternalFiles(List<String> paths) async {
+    final tracks = <Track>[];
+    for (final path in paths) {
+      if (path.isEmpty || !await File(path).exists()) {
+        continue;
+      }
+      final existing = library.where((t) => t.path == path).toList();
+      if (existing.isNotEmpty) {
+        tracks.add(existing.first);
+        continue;
+      }
+      final track = Track.fromPath(path);
+      if (library.any((t) => t.id == track.id)) {
+        tracks.add(library.firstWhere((t) => t.id == track.id));
+        continue;
+      }
+      library.add(track);
+      _libraryIndex[track.id] = library.length - 1;
+      _lowerTitles[track.id] = track.title.toLowerCase();
+      tracks.add(track);
+    }
+    if (tracks.isEmpty) {
+      return;
+    }
+    await _saveLibrary();
+    await playTracksNow(tracks);
+  }
+
   Future<void> addPaths(List<String> paths) async {
     final existing = library.map((t) => t.id).toSet();
     var added = false;
