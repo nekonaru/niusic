@@ -244,6 +244,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
                     width: 56,
                     height: 56,
                     fit: BoxFit.cover,
+                    cacheWidth: 160,
                     errorBuilder: (context, error, stackTrace) => Icon(
                       Icons.radio,
                       color: theme.colorScheme.onPrimaryContainer,

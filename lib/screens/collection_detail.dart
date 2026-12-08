@@ -80,6 +80,9 @@ class CollectionDetailScreen extends StatelessWidget {
                         return Image.file(
                           File(path),
                           fit: BoxFit.cover,
+                          cacheWidth:
+                              (88 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                           errorBuilder: (context, error, stackTrace) => Icon(
                             Icons.album,
                             size: 44,

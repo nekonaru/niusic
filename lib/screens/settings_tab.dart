@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '20.0.0';
-  static const String buildNumber = '54';
+  static const String version = '21.0.0';
+  static const String buildNumber = '55';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -306,24 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _settingRow(
                 icon: Icons.volume_up_outlined,
                 title: strings.volume,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Slider(
-                        value: state.volume,
-                        onChanged: (value) => state.setVolume(value),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        '${(state.volume * 100).round()}%',
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ),
-                  ],
-                ),
+                child: _VolumeSlider(state: state),
               ),
               _divider(),
               _settingRow(
@@ -962,6 +945,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok == true) {
       await action();
     }
+  }
+}
+
+/// Volume slider that keeps its own drag value. Dragging applies the volume
+/// to the player without rebuilding the whole app.
+class _VolumeSlider extends StatefulWidget {
+  const _VolumeSlider({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_VolumeSlider> createState() => _VolumeSliderState();
+}
+
+class _VolumeSliderState extends State<_VolumeSlider> {
+  late double _value = widget.state.volume;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Slider(
+            value: _value,
+            onChanged: (value) {
+              setState(() => _value = value);
+              widget.state.setVolume(value, notify: false);
+            },
+            onChangeEnd: (value) {
+              setState(() => _value = value);
+              widget.state.setVolume(value);
+            },
+          ),
+        ),
+        SizedBox(
+          width: 48,
+          child: Text(
+            '${(_value * 100).round()}%',
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+      ],
+    );
   }
 }
 

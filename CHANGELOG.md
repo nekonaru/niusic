@@ -1,5 +1,23 @@
 # Changelog
 
+## v21.0.0
+
+Native polish and performance.
+
+### Bug fixes
+
+- **Queue end.** Auto-advance stops at the last track when repeat is off instead of replaying it forever.
+- **Previous button.** Restarts the current track after three seconds, like native music players.
+- **A-B loop.** Seeks are serialized so the loop cannot stack overlapping seeks.
+- **Seeking.** Seek is clamped to the track and ignored on live streams that cannot seek.
+
+### Improvements
+
+- **Audio session.** The app declares itself as a music app and pauses when headphones are unplugged.
+- **Media notification.** Monochrome notification icon, a Favorite action, and MediaStore artwork for local tracks.
+- **Local artwork in the player.** Now Playing and Home show album art for local tracks instead of a placeholder.
+- **Lighter UI.** Images decode at display size, large library JSON is encoded on a background isolate, and dragging the volume slider no longer rebuilds the whole app.
+
 ## v20.0.0
 
 Platform and accessibility.

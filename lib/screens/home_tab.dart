@@ -568,6 +568,21 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(Icons.album, size: size * 0.6),
       );
     }
+    final albumId = track.albumId;
+    if (albumId != null && albumId > 0) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: _AlbumArtImage(
+            state: widget.state,
+            albumId: albumId,
+            size: size,
+          ),
+        ),
+      );
+    }
     return Container(
       width: size,
       height: size,

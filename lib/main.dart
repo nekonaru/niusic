@@ -32,10 +32,12 @@ Future<void> main(List<String> args) async {
         onTogglePlay: () => state.toggle(),
         onSeek: (d) => state.seek(d),
         onStopPlayback: () => state.player.stop(),
+        onToggleFavorite: state.toggleFavoriteCurrent,
       ),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.niusic.app.channel.audio',
         androidNotificationChannelName: 'Niusic playback',
+        androidNotificationIcon: 'drawable/ic_notification',
         // Keeps the foreground service alive while paused so resuming from
         // the background cannot hit ForegroundServiceStartNotAllowedException.
         androidStopForegroundOnPause: false,

@@ -375,6 +375,8 @@ class _SearchScreenState extends State<SearchScreen> {
       width: size,
       height: size,
       fit: BoxFit.cover,
+      // Decode at display size instead of the full upload resolution.
+      cacheWidth: 160,
       errorBuilder: (context, error, stackTrace) => fallback,
     );
     if (isCircle) {

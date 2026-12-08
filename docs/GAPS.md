@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-12-09. Comparison: Niusic v20.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-12-09. Comparison: Niusic v21.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -21,6 +21,7 @@ Date: 2026-12-09. Comparison: Niusic v20.0.0 against Auralys (Android Kotlin/Met
 - **Smooth UI.** Position updates isolated to the mini player, Now Playing controls, waveform, and lyrics. Reduced motion applied to lyric scrolling and onboarding.
 - **Platform polish.** RTL safe layout, accessibility semantics on key controls, responsive two-pane now playing.
 - **Platform entry points.** Windows "Open with" and exe-drop file arguments, desktop media keys, Android Auto media declaration, waveform slider semantics.
+- **Native polish.** Audio session as a music app with unplug pause, favorite notification action, monochrome notification icon, local MediaStore artwork in the notification and player, queue-end stop, native previous behavior.
 
 ## Deferred, needs device or platform work
 

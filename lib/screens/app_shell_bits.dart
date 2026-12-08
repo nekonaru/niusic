@@ -118,6 +118,8 @@ class _AlbumArtImage extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
+          // Album art can be 1000 px or more. Decode only what is shown.
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
           errorBuilder: (context, error, stackTrace) =>
               Icon(Icons.album, size: size * 0.5),
         );

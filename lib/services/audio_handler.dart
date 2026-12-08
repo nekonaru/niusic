@@ -12,6 +12,7 @@ class NiusicAudioHandler extends BaseAudioHandler with QueueHandler {
     required this.onTogglePlay,
     required this.onSeek,
     required this.onStopPlayback,
+    required this.onToggleFavorite,
   });
 
   /// Skip-next notification button.
@@ -28,6 +29,9 @@ class NiusicAudioHandler extends BaseAudioHandler with QueueHandler {
 
   /// Stop notification button.
   final Future<void> Function() onStopPlayback;
+
+  /// Favorite notification action.
+  final Future<void> Function() onToggleFavorite;
 
   /// Republishes the last snapshot after the system recreates the service.
   /// audio_service keeps the [playbackState] and [mediaItem] streams alive, so
@@ -61,6 +65,11 @@ class NiusicAudioHandler extends BaseAudioHandler with QueueHandler {
           if (playing) MediaControl.pause else MediaControl.play,
           MediaControl.skipToNext,
           MediaControl.stop,
+          MediaControl.custom(
+            androidIcon: 'drawable/ic_favorite',
+            label: 'Favorite',
+            name: 'favorite',
+          ),
         ],
         systemActions: <MediaAction>{MediaAction.seek},
         androidCompactActionIndices: <int>[0, 1, 2],
@@ -90,6 +99,13 @@ class NiusicAudioHandler extends BaseAudioHandler with QueueHandler {
 
   @override
   Future<void> skipToPrevious() => onSkipPrevious();
+
+  @override
+  Future<void> customAction(String name, [Map<String, dynamic>? extras]) async {
+    if (name == 'favorite') {
+      await onToggleFavorite();
+    }
+  }
 
   @override
   Future<void> seek(Duration position) => onSeek(position);

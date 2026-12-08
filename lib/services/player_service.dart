@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -148,8 +149,17 @@ class AppState extends ChangeNotifier {
     });
     _positionSub = player.positionStream.listen((d) {
       final nextSecond = d.inSeconds;
-      if (abLoopActive && abLoopB != null && d.inSeconds >= abLoopB!) {
-        unawaited(player.seek(Duration(seconds: abLoopA!)));
+      if (abLoopActive &&
+          abLoopB != null &&
+          !_abSeeking &&
+          d.inSeconds >= abLoopB!) {
+        // One seek at a time. Ticks keep arriving while the seek is pending.
+        _abSeeking = true;
+        unawaited(
+          player
+              .seek(Duration(seconds: abLoopA!))
+              .whenComplete(() => _abSeeking = false),
+        );
       }
       if (isPlaying &&
           skipOutroSeconds > 0 &&
@@ -357,12 +367,14 @@ class AppState extends ChangeNotifier {
   StreamSubscription<PlayerException>? _errorSub;
   StreamSubscription<IcyMetadata?>? _icySub;
   StreamSubscription<int?>? _currentIndexSub;
+  StreamSubscription<void>? _noisySub;
   StreamSubscription<void>? _scanSub;
   Timer? _scanDebounce;
   Timer? _scanRetryTimer;
   Timer? _equalizerTimer;
   bool _equalizerApplied = false;
   bool _sourceLoaded = false;
+  bool _abSeeking = false;
   SharedPreferences? _prefs;
   Timer? _volumeTimer;
   final Random _random = Random();
@@ -490,6 +502,13 @@ class AppState extends ChangeNotifier {
         final art = track.albumArtUri;
         if (art != null && Uri.tryParse(art)?.scheme == 'content') {
           return Uri.tryParse(art);
+        }
+        // Local files: hand the MediaStore artwork URI straight to the
+        // notification. audio_service passes content:// URIs to Android
+        // without fetching them in Dart.
+        final albumId = track.albumId;
+        if (albumId != null && albumId > 0) {
+          return Uri.parse('content://media/external/audio/albumart/$albumId');
         }
         return null;
       }(),
@@ -787,6 +806,7 @@ class AppState extends ChangeNotifier {
       queueVersion++;
     }
     notifyListeners();
+    unawaited(_configureAudioSession());
     unawaited(initScanner());
     _listenIncomingAudio();
     unawaited(_consumeIncomingAudio());
@@ -816,6 +836,21 @@ class AppState extends ChangeNotifier {
       }
     } catch (_) {
       // Channel only exists on Android.
+    }
+  }
+
+  /// Declares the app as a music app to the OS and pauses when headphones
+  /// are unplugged. Interruptions such as calls are already handled by
+  /// just_audio's default audio focus handling.
+  Future<void> _configureAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      _noisySub ??= session.becomingNoisyEventStream.listen((_) {
+        unawaited(player.pause());
+      });
+    } catch (_) {
+      // Audio session is not available on this platform.
     }
   }
 
@@ -1849,6 +1884,15 @@ class AppState extends ChangeNotifier {
   }
 
   bool isFavoriteId(String id) => favoritesPlaylist?.contains(id) ?? false;
+
+  /// Toggles Favorites for the track that is playing. Used by the media
+  /// notification action.
+  Future<void> toggleFavoriteCurrent() async {
+    final track = current;
+    if (track != null) {
+      await toggleFavorite(track);
+    }
+  }
 
   Future<void> toggleFavorite(Track track) async {
     var favorite = favoritesPlaylist;
@@ -3098,7 +3142,15 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> seek(Duration d) async {
-    await player.seek(d);
+    var target = d < Duration.zero ? Duration.zero : d;
+    if (duration > Duration.zero && target > duration) {
+      target = duration;
+    }
+    try {
+      await player.seek(target);
+    } catch (_) {
+      // Live streams are not seekable.
+    }
   }
 
   Future<void> seekRelative(int seconds) async {
@@ -3141,14 +3193,19 @@ class AppState extends ChangeNotifier {
     } else if (shuffle) {
       nextIndex = 0;
     } else {
-      nextIndex = queueIndex + 1;
-      if (nextIndex >= queue.length) {
-        if (repeat == NiRepeatMode.all || !auto) {
-          nextIndex = 0;
-        } else {
-          nextIndex = queueIndex;
-        }
+      final target = sequentialNextIndex(
+        current: queueIndex,
+        length: queue.length,
+        repeatAll: repeat == NiRepeatMode.all,
+        auto: auto,
+      );
+      if (target == null) {
+        // End of the queue with repeat off: stop instead of replaying the
+        // last track forever.
+        await player.pause();
+        return;
       }
+      nextIndex = target;
     }
     await playAt(nextIndex);
   }
@@ -3157,14 +3214,23 @@ class AppState extends ChangeNotifier {
     if (queue.isEmpty) {
       return;
     }
-    int prevIndex = queueIndex - 1;
-    if (prevIndex < 0) {
-      prevIndex = 0;
+    final prevIndex = previousIndex(
+      current: queueIndex,
+      length: queue.length,
+      position: position,
+    );
+    if (prevIndex == queueIndex) {
+      // Already past the restart threshold: restart this track.
+      await player.seek(Duration.zero);
+      await player.play();
+      return;
     }
     await playAt(prevIndex);
   }
 
-  Future<void> setVolume(double value) async {
+  /// [notify] is false while a slider is dragged. The audio volume updates
+  /// immediately, but the whole app does not rebuild on every drag tick.
+  Future<void> setVolume(double value, {bool notify = true}) async {
     volume = value.clamp(0, 1).toDouble();
     await player.setVolume(volume);
     _volumeTimer?.cancel();
@@ -3172,7 +3238,7 @@ class AppState extends ChangeNotifier {
       final prefs = await _getPrefs();
       await prefs.setDouble(_keyVolume, volume);
     });
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   Future<void> setShuffleMode(bool value) async {
@@ -3341,10 +3407,18 @@ class AppState extends ChangeNotifier {
   Future<void> _saveLibrary() {
     return _saves.run('library', () async {
       final prefs = await _getPrefs();
-      await prefs.setString(
-        _keyLibraryV2,
-        jsonEncode(library.map((t) => t.toJson()).toList()),
-      );
+      // Snapshot now: the library may change while an isolate encodes it.
+      final snapshot = List<Track>.of(library);
+      final String payload;
+      if (snapshot.length >= 300) {
+        // Encoding thousands of tracks on the UI isolate causes jank.
+        payload = await Isolate.run(
+          () => jsonEncode(snapshot.map((t) => t.toJson()).toList()),
+        );
+      } else {
+        payload = jsonEncode(snapshot.map((t) => t.toJson()).toList());
+      }
+      await prefs.setString(_keyLibraryV2, payload);
     });
   }
 
@@ -3381,6 +3455,7 @@ class AppState extends ChangeNotifier {
     unawaited(_errorSub?.cancel());
     unawaited(_icySub?.cancel());
     unawaited(_currentIndexSub?.cancel());
+    unawaited(_noisySub?.cancel());
     positionNotifier.dispose();
     uiEpoch.dispose();
     unawaited(player.dispose());

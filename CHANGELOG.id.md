@@ -1,5 +1,23 @@
 # Changelog
 
+## v21.0.0
+
+Polesan native dan performa.
+
+### Perbaikan bug
+
+- **Akhir antrean.** Auto-lanjut berhenti di lagu terakhir saat repeat mati, tidak lagi memutar ulang selamanya.
+- **Tombol sebelumnya.** Memulai ulang lagu aktif setelah tiga detik, seperti pemutar musik native.
+- **Loop A-B.** Seek dijalankan bergantian sehingga loop tidak menumpuk seek yang tumpang tindih.
+- **Seek.** Seek dibatasi ke durasi lagu dan diabaikan pada stream live yang tidak bisa di-seek.
+
+### Peningkatan
+
+- **Sesi audio.** Aplikasi mendeklarasikan dirinya sebagai aplikasi musik dan pause saat headphone dicabut.
+- **Notifikasi media.** Ikon notifikasi monokrom, aksi Favorit, dan sampul MediaStore untuk lagu lokal.
+- **Sampul lokal di pemutar.** Now Playing dan Home menampilkan sampul album lagu lokal, bukan placeholder.
+- **UI lebih ringan.** Gambar didekode sesuai ukuran tampil, JSON perpustakaan besar di-encode di isolate latar, dan drag slider volume tidak lagi me-rebuild seluruh aplikasi.
+
 ## v20.0.0
 
 Platform dan aksesibilitas.

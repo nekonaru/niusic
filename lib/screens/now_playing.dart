@@ -329,6 +329,24 @@ class NowPlayingScreen extends StatelessWidget {
 
   Widget _artwork(Track? track, {double size = 300}) {
     final radius = 28.0;
+    final albumId = track?.albumId;
+    if ((track?.thumbnailUrl == null ||
+            Uri.tryParse(track!.thumbnailUrl!)?.scheme != 'https') &&
+        albumId != null &&
+        albumId > 0) {
+      // Local files have no thumbnail URL. Show the MediaStore artwork.
+      return Hero(
+        tag: 'player-artwork',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: _AlbumArtImage(state: state, albumId: albumId, size: size),
+          ),
+        ),
+      );
+    }
     if (track?.thumbnailUrl != null &&
         Uri.tryParse(track!.thumbnailUrl!)?.scheme == 'https') {
       return Hero(
