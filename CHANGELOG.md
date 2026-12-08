@@ -1,5 +1,16 @@
 # Changelog
 
+## v19.0.0
+
+Data layer and structure.
+
+### Improvements
+
+- **Coalesced saves.** Library, queue, playlists, history, play counts, and listening stats writes are serialized and collapsed. An older payload can no longer overwrite newer data, and a burst of changes causes one write instead of many.
+- **Scan off the UI isolate.** Merging scanned files and pruning missing ones runs in a background isolate, so large libraries no longer freeze the interface.
+- **Playing track pruned.** If the file that is playing disappears from the device, playback moves to the next track instead of leaving stale audio running.
+- **Smaller screen files.** The 5000 line screens file is split into focused part files for library, home, queue, settings, stream, lyrics, now playing, radio, waveform, stats, and shell bits.
+
 ## v18.0.0
 
 Reliability overhaul.

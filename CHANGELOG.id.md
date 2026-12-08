@@ -1,5 +1,16 @@
 # Changelog
 
+## v19.0.0
+
+Lapisan data dan struktur.
+
+### Peningkatan
+
+- **Simpan terkoalesensi.** Penulisan perpustakaan, antrean, playlist, riwayat, jumlah putar, dan statistik dengar diserialkan dan digabung. Data lama tidak bisa lagi menimpa data baru, dan banyak perubahan cukup satu penulisan.
+- **Scan di luar UI isolate.** Penggabungan file hasil scan dan pemangkasan file hilang berjalan di isolate latar, jadi perpustakaan besar tidak membekukan antarmuka.
+- **Lagu aktif hilang.** Jika file yang sedang diputar lenyap dari perangkat, pemutaran pindah ke lagu berikutnya, bukan membiarkan audio lama berbunyi.
+- **File layar lebih kecil.** File layar 5000 baris dipecah menjadi part file fokus untuk perpustakaan, beranda, antrean, pengaturan, stream, lirik, now playing, radio, waveform, statistik, dan shell.
+
 ## v18.0.0
 
 Perombakan keandalan.

@@ -1,0 +1,1016 @@
+part of 'screens.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    required this.state,
+    required this.strings,
+    required this.onChanged,
+    super.key,
+  });
+
+  final AppState state;
+  final AppStrings strings;
+  final VoidCallback onChanged;
+
+  static const String version = '19.0.0';
+  static const String buildNumber = '53';
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _scanning = false;
+  String? _scanMessage;
+
+  AppStrings get strings => widget.strings;
+  AppState get state => widget.state;
+
+  Future<void> _rescan() async {
+    setState(() {
+      _scanning = true;
+      _scanMessage = null;
+    });
+    await state.rescanDeviceMusic();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _scanning = false;
+      _scanMessage = state.scanGranted
+          ? strings.scanResult(state.lastScanAdded, state.lastScanTotal)
+          : (Platform.isAndroid
+                ? strings.scanPermissionNeeded
+                : strings.scanUnavailable);
+    });
+  }
+
+  Future<void> _requestNotifications() async {
+    try {
+      await const MethodChannel('niusic/permission')
+          .invokeMethod<bool>('requestNotifications');
+    } on MissingPluginException {
+      // Not available on this platform.
+    } on PlatformException {
+      // Keep the UI usable; the user can enable it in system settings.
+    }
+  }
+
+  String _timeLabel(DateTime value) {
+    final h = value.hour.toString().padLeft(2, '0');
+    final m = value.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  String _scanSubtitle() {
+    if (!Platform.isAndroid) {
+      return strings.scanUnavailable;
+    }
+    if (!state.scanGranted) {
+      return strings.scanPermissionNeeded;
+    }
+    final at = state.lastScanAt;
+    if (at == null) {
+      return strings.scanDeviceMusicDesc;
+    }
+    return '${strings.lastScanPrefix}: ${_timeLabel(at)}. '
+        '${strings.scanResult(state.lastScanAdded, state.lastScanTotal)}';
+  }
+
+  Widget _label(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.4,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _divider() => const Divider(height: 1, indent: 56);
+
+  Widget _settingRow({
+    required IconData icon,
+    required String title,
+    required Widget child,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                size: 22,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 34, top: 10),
+            child: child,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accentRow(BuildContext context) {
+    const colors = <String, Color>{
+      'system': Color(0xFF607D8B),
+      'indigo': Color(0xFF4F46E5),
+      'teal': Color(0xFF0F766E),
+      'purple': Color(0xFF7E22CE),
+      'orange': Color(0xFFEA580C),
+    };
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final entry in colors.entries) ...[
+            _AccentSwatch(
+              color: entry.value,
+              selected: state.accent == entry.key,
+              onTap: () => state.setAccent(entry.key),
+            ),
+            const SizedBox(width: 14),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      children: [
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Image.asset('assets/niusic-mark.png', width: 56, height: 56),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Niusic',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${SettingsScreen.version} (${SettingsScreen.buildNumber})',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _label(context, strings.appearance),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _settingRow(
+                icon: Icons.translate,
+                title: strings.language,
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 'en', label: Text(strings.english)),
+                    ButtonSegment(value: 'id', label: Text(strings.indonesian)),
+                  ],
+                  selected: {state.language},
+                  onSelectionChanged: (value) async {
+                    await state.setLanguage(value.first);
+                    widget.onChanged();
+                  },
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.brightness_6_outlined,
+                title: strings.theme,
+                child: SegmentedButton<ThemeChoice>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: ThemeChoice.system,
+                      label: Text(strings.themeSystem),
+                    ),
+                    ButtonSegment(
+                      value: ThemeChoice.light,
+                      label: Text(strings.themeLight),
+                    ),
+                    ButtonSegment(
+                      value: ThemeChoice.dark,
+                      label: Text(strings.themeDark),
+                    ),
+                  ],
+                  selected: {state.theme},
+                  onSelectionChanged: (value) async {
+                    await state.setTheme(value.first);
+                    widget.onChanged();
+                  },
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.palette_outlined,
+                title: strings.accent,
+                child: _accentRow(context),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.fullscreen),
+                title: Text(strings.immersivePlayer),
+                value: state.immersivePlayer,
+                onChanged: state.setImmersivePlayer,
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.grid_view),
+                title: Text(strings.gridView),
+                value: state.libraryGrid,
+                onChanged: state.setLibraryGrid,
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.palette),
+                title: Text(strings.themeFromArt),
+                subtitle: Text(strings.themeFromArtDesc),
+                value: state.themeFromArt,
+                onChanged: state.setThemeFromArt,
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.text_fields,
+                title: strings.textSize,
+                child: Slider(
+                  min: 0.85,
+                  max: 1.5,
+                  divisions: 13,
+                  value: state.textScale,
+                  onChanged: state.setTextScale,
+                ),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.motion_photos_off),
+                title: Text(strings.reduceMotion),
+                value: state.reduceMotion,
+                onChanged: state.setReduceMotion,
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.directions_car),
+                title: Text(strings.carMode),
+                value: state.carMode,
+                onChanged: state.setCarMode,
+              ),
+            ],
+          ),
+        ),
+        _label(context, strings.playback),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _settingRow(
+                icon: Icons.volume_up_outlined,
+                title: strings.volume,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        value: state.volume,
+                        onChanged: (value) => state.setVolume(value),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        '${(state.volume * 100).round()}%',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.speed,
+                title: strings.playbackSpeed,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        min: 0.5,
+                        max: 2.0,
+                        divisions: 6,
+                        value: state.playbackRate,
+                        onChanged: (value) => state.setPlaybackRate(value),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        '${state.playbackRate.toStringAsFixed(2)}x',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.high_quality_outlined,
+                title: strings.audioQuality,
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: 'low',
+                      label: Text(strings.qualityLow),
+                    ),
+                    ButtonSegment(
+                      value: 'high',
+                      label: Text(strings.qualityHigh),
+                    ),
+                  ],
+                  selected: {state.streamService.audioQuality},
+                  onSelectionChanged: (value) =>
+                      state.setAudioQuality(value.first),
+                ),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.bedtime_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(strings.fadeOutSleep),
+                subtitle: Text(strings.fadeOutSleepDesc),
+                value: state.sleepFade,
+                onChanged: (value) => state.setSleepFade(value),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.graphic_eq),
+                title: Text(strings.skipSilence),
+                subtitle: Text(strings.skipSilenceDesc),
+                value: state.skipSilence,
+                onChanged: (value) => state.setSkipSilence(value),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.cached),
+                title: Text(strings.cacheOnline),
+                subtitle: Text(strings.cacheOnlineDesc),
+                value: state.cacheOnlineAudio,
+                onChanged: (value) => state.setCacheOnlineAudio(value),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.graphic_eq),
+                title: Text(strings.gaplessPlayback),
+                subtitle: Text(strings.gaplessPlaybackDesc),
+                value: state.gaplessEnabled,
+                onChanged: (value) => state.setGaplessEnabled(value),
+              ),
+              _settingRow(
+                icon: Icons.tune,
+                title: strings.pitch,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        min: 0.5,
+                        max: 2,
+                        divisions: 6,
+                        value: state.pitch,
+                        onChanged: state.setPitch,
+                      ),
+                    ),
+                    Text('${state.pitch.toStringAsFixed(2)}x'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        _label(context, strings.advancedPlayback),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _settingRow(
+                icon: Icons.replay,
+                title: strings.resumePosition,
+                child: Text(
+                  '${state.resumePositions.length} ${strings.tracksCount}',
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.fast_forward,
+                title: strings.skipIntro,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        max: 60,
+                        divisions: 12,
+                        value: state.skipIntroSeconds.toDouble(),
+                        onChanged: (v) => state.setSkipIntro(v.toInt()),
+                      ),
+                    ),
+                    Text('${state.skipIntroSeconds}s'),
+                  ],
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.skip_next,
+                title: strings.skipOutro,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        max: 60,
+                        divisions: 12,
+                        value: state.skipOutroSeconds.toDouble(),
+                        onChanged: (v) => state.setSkipOutro(v.toInt()),
+                      ),
+                    ),
+                    Text('${state.skipOutroSeconds}s'),
+                  ],
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.storage,
+                title: strings.bufferPreset,
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 0, label: Text(strings.bufferLight)),
+                    ButtonSegment(value: 1, label: Text(strings.bufferNormal)),
+                    ButtonSegment(value: 2, label: Text(strings.bufferLarge)),
+                  ],
+                  selected: {state.bufferPreset},
+                  onSelectionChanged: (v) => state.setBufferPreset(v.first),
+                ),
+              ),
+              _divider(),
+              _settingRow(
+                icon: Icons.done_outline,
+                title: strings.endAction,
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 'next', label: Text(strings.endNext)),
+                    ButtonSegment(
+                      value: 'pause',
+                      label: Text(strings.endPause),
+                    ),
+                    ButtonSegment(
+                      value: 'repeat',
+                      label: Text(strings.endRepeat),
+                    ),
+                  ],
+                  selected: {state.endAction},
+                  onSelectionChanged: (v) => state.setEndAction(v.first),
+                ),
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.bedtime),
+                title: Text(strings.sleepUntilEnd),
+                value: state.sleepUntilEnd,
+                onChanged: state.setSleepUntilEnd,
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.visibility_off),
+                title: Text(strings.focusMode),
+                value: state.focusMode,
+                onChanged: state.setFocusMode,
+              ),
+            ],
+          ),
+        ),
+        if (Platform.isAndroid) ...[
+          _label(context, strings.equalizer),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.graphic_eq,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(strings.equalizer),
+                    subtitle: Text(strings.equalizerDesc),
+                    value: state.equalizerEnabled,
+                    onChanged: (value) => state.setEqualizerEnabled(value),
+                  ),
+                  if (state.equalizerEnabled) ...[
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final preset in <String, String>{
+                            'flat': strings.eqFlat,
+                            'bass': strings.eqBass,
+                            'vocal': strings.eqVocal,
+                            'rock': strings.eqRock,
+                            'jazz': strings.eqJazz,
+                          }.entries)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: FilterChip(
+                                label: Text(preset.value),
+                                selected: state.eqPreset == preset.key,
+                                onSelected: (_) =>
+                                    state.setEqPreset(preset.key),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FutureBuilder<AndroidEqualizerParameters>(
+                      future: state.equalizerParameters(),
+                      builder: (context, snap) {
+                        final params = snap.data;
+                        if (params == null) {
+                          if (snap.hasError) {
+                            return Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(strings.equalizerUnavailable),
+                            );
+                          }
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(12),
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+                        return Column(
+                          children: [
+                            for (var i = 0; i < params.bands.length; i++)
+                              _EqBandRow(
+                                band: params.bands[i],
+                                minDecibels: params.minDecibels,
+                                maxDecibels: params.maxDecibels,
+                                gain: i < state.equalizerGains.length
+                                    ? state.equalizerGains[i]
+                                    : 0,
+                                onChanged: (dB) =>
+                                    state.setEqualizerBandGain(i, dB),
+                              ),
+                            const SizedBox(height: 4),
+                            const Divider(),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              secondary: Icon(
+                                Icons.volume_up,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              title: Text(strings.loudnessEnhancer),
+                              value: state.loudnessEnabled,
+                              onChanged: (value) =>
+                                  state.setLoudnessEnabled(value),
+                            ),
+                            if (state.loudnessEnabled)
+                              Row(
+                                children: [
+                                  const Icon(Icons.graphic_eq, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Slider(
+                                      min: 0,
+                                      max: 10,
+                                      divisions: 10,
+                                      value: state.loudnessGain,
+                                      onChanged: state.setLoudnessGain,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 44,
+                                    child: Text(
+                                      '+${state.loudnessGain.toStringAsFixed(0)}',
+                                      textAlign: TextAlign.end,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: state.resetEqualizer,
+                                icon: const Icon(Icons.restart_alt),
+                                label: Text(strings.reset),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+        _label(context, strings.library),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_mosaic_outlined,
+                      size: 22,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        strings.scanDeviceMusic,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _scanSubtitle(),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (_scanMessage != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _scanMessage!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: _scanning ? null : _rescan,
+                    icon: _scanning
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2.2),
+                          )
+                        : const Icon(Icons.refresh),
+                    label: Text(_scanning ? strings.scanning : strings.scanNow),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _label(context, strings.notifications),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 10,
+            ),
+            leading: Icon(
+              Icons.notifications_outlined,
+              size: 22,
+              color: theme.colorScheme.primary,
+            ),
+            title: Text(
+              strings.notifications,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: Text(strings.enableNotificationsDesc),
+            trailing: OutlinedButton(
+              onPressed: _requestNotifications,
+              child: Text(strings.allow),
+            ),
+          ),
+        ),
+        _label(context, strings.networkSection),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.cloud_off),
+                title: Text(strings.networkInfo),
+                subtitle: Text(strings.cacheOnlineDesc),
+              ),
+              _divider(),
+              ListTile(
+                leading: const Icon(Icons.lyrics),
+                title: Text(strings.cacheLyricsBatch),
+                subtitle: Text(strings.cacheLyricsBatchDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final scaffold = ScaffoldMessenger.of(context);
+                  scaffold.showSnackBar(
+                    SnackBar(content: Text(strings.lyricsCaching)),
+                  );
+                  final saved = await state.cacheLyricsForLibrary();
+                  if (context.mounted) {
+                    scaffold.showSnackBar(
+                      SnackBar(content: Text(strings.lyricsCachedCount(saved))),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        _label(context, strings.storage),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              FutureBuilder<int>(
+                future: state.totalDownloadBytesCached(),
+                builder: (context, snap) {
+                  final mb = (snap.data ?? 0) / (1024 * 1024);
+                  return ListTile(
+                    leading: Icon(
+                      Icons.download,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      '${strings.downloadsSize}: ${mb.toStringAsFixed(1)} MB',
+                    ),
+                  );
+                },
+              ),
+              _divider(),
+              FutureBuilder<int>(
+                future: state.storageBytesCached(),
+                builder: (context, snap) {
+                  final mb = (snap.data ?? 0) / (1024 * 1024);
+                  return ListTile(
+                    leading: Icon(
+                      Icons.sd_storage_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      '${strings.cacheSize}: ${mb.toStringAsFixed(1)} MB',
+                    ),
+                  );
+                },
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.delete_sweep_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.clearCache),
+                onTap: () => state.clearWaveformCache(),
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.backup_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.exportBackup),
+                onTap: () async {
+                  await BackupService().exportJson(
+                    library: state.library,
+                    playlists: state.playlists,
+                    metaTitle: state.metaTitle,
+                    metaArtist: state.metaArtist,
+                    extras: state.backupExtras(),
+                  );
+                },
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.restore_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.importBackup),
+                onTap: () async {
+                  final backup = await BackupService().importJson();
+                  if (backup == null) return;
+                  final added = await state.importBackup(
+                    backup.tracks,
+                    backup.playlists,
+                  );
+                  await state.applyBackupExtras(backup.extras);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(strings.restoreDone(added))),
+                    );
+                  }
+                },
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.bar_chart,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.statsTitle),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (context) =>
+                          StatsScreen(state: state, strings: strings),
+                    ),
+                  );
+                },
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.delete_sweep_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.clearDownloads),
+                onTap: () => _confirmAndRun(
+                  context,
+                  title: strings.clearDownloads,
+                  icon: Icons.delete_sweep_outlined,
+                  action: state.clearDownloads,
+                ),
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  color: theme.colorScheme.error,
+                ),
+                title: Text(
+                  strings.clearData,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                onTap: () => _confirmAndRun(
+                  context,
+                  title: strings.clearData,
+                  icon: Icons.delete_forever_outlined,
+                  action: state.clearAll,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _label(context, strings.about),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+            title: Text(strings.version),
+            trailing: Text(
+              '${SettingsScreen.version} (${SettingsScreen.buildNumber})',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _confirmAndRun(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Future<void> Function() action,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          icon: Icon(icon, color: Theme.of(context).colorScheme.error),
+          title: Text(title),
+          content: Text(strings.clearDataConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.delete),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok == true) {
+      await action();
+    }
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 26,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: selected
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    width: 3,
+                  )
+                : Border.all(color: Colors.black12, width: 1),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.5),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: selected
+              ? const Icon(Icons.check, color: Colors.white, size: 22)
+              : null,
+        ),
+      ),
+    );
+  }
+}

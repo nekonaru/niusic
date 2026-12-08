@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -22,6 +23,7 @@ import 'library_merge.dart';
 import 'library_sort.dart';
 import 'lyrics_service.dart';
 import 'playback_queue.dart';
+import 'save_coalescer.dart';
 import 'radio_service.dart';
 import 'scanner_service.dart';
 import 'stream_service.dart';
@@ -320,6 +322,7 @@ class AppState extends ChangeNotifier {
   final PlayRequest _playRequest = PlayRequest();
   final AdvanceGuard _advance = AdvanceGuard();
   Future<void> _playChain = Future<void>.value();
+  final SaveCoalescer _saves = SaveCoalescer();
   bool onboardingDone = false;
   bool carMode = false;
   final Map<String, String> trackMoods = <String, String>{};
@@ -1093,12 +1096,22 @@ class AppState extends ChangeNotifier {
         _saveResumeSoon();
       }
     }
-    _statsTimer ??= Timer(const Duration(seconds: 5), () async {
+    _statsTimer ??= Timer(const Duration(seconds: 5), () {
+      _statsTimer = null;
+      unawaited(_saveStats());
+    });
+  }
+
+  /// Persists all listening data in one coalesced write. The latest values are
+  /// read when the write runs, so repeated requests cannot overwrite newer
+  /// data with an older snapshot.
+  Future<void> _saveStats() {
+    return _saves.run('stats', () async {
       final prefs = await _getPrefs();
       await prefs.setString(_keyStats, jsonEncode(listenSecondsByDay));
       await prefs.setString(_keyTrackStats, jsonEncode(trackListenSeconds));
       await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
-      _statsTimer = null;
+      await prefs.setString(_keyPlayCounts, jsonEncode(playCounts));
     });
   }
 
@@ -1161,10 +1174,8 @@ class AppState extends ChangeNotifier {
     _playCountsSaveFuture ??= Future<void>.delayed(
       const Duration(seconds: 1),
       () async {
-        final prefs = await _getPrefs();
-        await prefs.setString(_keyPlayCounts, jsonEncode(playCounts));
-        await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
         _playCountsSaveFuture = null;
+        await _saveStats();
       },
     );
   }
@@ -1272,16 +1283,34 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  /// Merges scanned device files into the library. Returns the number of
-  /// newly added tracks. Local tracks whose file disappeared from both the
-  /// scan results and disk are pruned.
-  int mergeScannedTracks(List<ScannedTrack> scanned) {
-    final result = mergeScannedTracksInto(
-      library,
-      queue,
-      scanned,
-      fileExists: (path) => File(path).existsSync(),
-    );
+  /// Merges scanned device files into the library off the UI isolate.
+  /// Disk existence checks for thousands of files would otherwise freeze the
+  /// interface. Returns the number of newly added tracks.
+  Future<int> mergeScannedTracksIsolated(List<ScannedTrack> scanned) async {
+    final playingId = current?.id;
+    final libraryCopy = List<Track>.of(library);
+    final queueCopy = List<Track>.of(queue);
+    final outcome = await Isolate.run(() {
+      final result = mergeScannedTracksInto(
+        libraryCopy,
+        queueCopy,
+        scanned,
+        fileExists: (path) => File(path).existsSync(),
+      );
+      return (
+        added: result.added,
+        pruned: result.pruned,
+        library: libraryCopy,
+        queue: queueCopy,
+      );
+    });
+    library
+      ..clear()
+      ..addAll(outcome.library);
+    queue
+      ..clear()
+      ..addAll(outcome.queue);
+    final result = (added: outcome.added, pruned: outcome.pruned);
     if (result.pruned > 0) {
       if (queue.isEmpty) {
         queueIndex = -1;
@@ -1294,6 +1323,18 @@ class AppState extends ChangeNotifier {
       queueVersion++;
       if (queue.isEmpty && library.isNotEmpty) {
         queue = List<Track>.of(library);
+      }
+    }
+    if (playingId != null && !queue.any((t) => t.id == playingId)) {
+      // The file that was playing disappeared. Do not leave its audio running
+      // while the UI points at another track.
+      if (queue.isEmpty) {
+        queueIndex = -1;
+        _sourceLoaded = false;
+        await player.stop();
+      } else {
+        queueIndex = queueIndex.clamp(0, queue.length - 1);
+        unawaited(playAt(queueIndex));
       }
     }
     return result.added;
@@ -1315,7 +1356,7 @@ class AppState extends ChangeNotifier {
       final scanned = await scannerService.scanLibrary();
       lastScanTotal = scanned.length;
       lastScanAt = DateTime.now();
-      final added = mergeScannedTracks(scanned);
+      final added = await mergeScannedTracksIsolated(scanned);
       lastScanAdded = added;
       // Always persist the post-merge library. It is small and the scan is
       // infrequent (debounced), so the cost is negligible.
@@ -1327,13 +1368,15 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveQueue() async {
-    final prefs = await _getPrefs();
-    await prefs.setString(
-      'queue_v2',
-      jsonEncode(queue.map((t) => t.id).toList()),
-    );
-    await prefs.setInt('queue_index', queueIndex);
+  Future<void> _saveQueue() {
+    return _saves.run('queue', () async {
+      final prefs = await _getPrefs();
+      await prefs.setString(
+        'queue_v2',
+        jsonEncode(queue.map((t) => t.id).toList()),
+      );
+      await prefs.setInt('queue_index', queueIndex);
+    });
   }
 
   Future<void> addPaths(List<String> paths) async {
@@ -3264,28 +3307,34 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
-  Future<void> _saveLibrary() async {
-    final prefs = await _getPrefs();
-    await prefs.setString(
-      _keyLibraryV2,
-      jsonEncode(library.map((t) => t.toJson()).toList()),
-    );
+  Future<void> _saveLibrary() {
+    return _saves.run('library', () async {
+      final prefs = await _getPrefs();
+      await prefs.setString(
+        _keyLibraryV2,
+        jsonEncode(library.map((t) => t.toJson()).toList()),
+      );
+    });
   }
 
-  Future<void> _savePlaylists() async {
-    final prefs = await _getPrefs();
-    await prefs.setString(
-      _keyPlaylists,
-      jsonEncode(playlists.map((p) => p.toJson()).toList()),
-    );
+  Future<void> _savePlaylists() {
+    return _saves.run('playlists', () async {
+      final prefs = await _getPrefs();
+      await prefs.setString(
+        _keyPlaylists,
+        jsonEncode(playlists.map((p) => p.toJson()).toList()),
+      );
+    });
   }
 
-  Future<void> _saveHistory() async {
-    if (historyIds.length > _maxHistory) {
-      historyIds.length = _maxHistory;
-    }
-    final prefs = await _getPrefs();
-    await prefs.setString(_keyHistoryV2, jsonEncode(historyIds));
+  Future<void> _saveHistory() {
+    return _saves.run('history', () async {
+      if (historyIds.length > _maxHistory) {
+        historyIds.length = _maxHistory;
+      }
+      final prefs = await _getPrefs();
+      await prefs.setString(_keyHistoryV2, jsonEncode(historyIds));
+    });
   }
 
   @override

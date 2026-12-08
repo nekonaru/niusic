@@ -1,0 +1,127 @@
+part of 'screens.dart';
+
+class _ImmersiveController extends StatefulWidget {
+  const _ImmersiveController({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  State<_ImmersiveController> createState() => _ImmersiveControllerState();
+}
+
+class _ImmersiveControllerState extends State<_ImmersiveController> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enabled) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_ImmersiveController oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled && !widget.enabled) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _FocusGate extends StatefulWidget {
+  const _FocusGate({
+    required this.enabled,
+    required this.strings,
+    required this.child,
+  });
+
+  final bool enabled;
+  final AppStrings strings;
+  final Widget child;
+
+  @override
+  State<_FocusGate> createState() => _FocusGateState();
+}
+
+class _FocusGateState extends State<_FocusGate> {
+  bool _revealed = false;
+
+  @override
+  void didUpdateWidget(_FocusGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled && !widget.enabled) {
+      _revealed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled || _revealed) {
+      return GestureDetector(
+        onTap: () {
+          if (widget.enabled && _revealed) {
+            setState(() => _revealed = false);
+          }
+        },
+        child: widget.child,
+      );
+    }
+    return GestureDetector(
+      onTap: () => setState(() => _revealed = true),
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          widget.strings.focusHint,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+}
+
+class _AlbumArtImage extends StatelessWidget {
+  const _AlbumArtImage({
+    required this.state,
+    required this.albumId,
+    required this.size,
+  });
+
+  final AppState state;
+  final int albumId;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: state.albumArtPathCached(albumId),
+      builder: (context, snap) {
+        final path = snap.data;
+        if (path == null || path.isEmpty) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Icon(Icons.album, size: size * 0.5),
+          );
+        }
+        return Image.file(
+          File(path),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              Icon(Icons.album, size: size * 0.5),
+        );
+      },
+    );
+  }
+}

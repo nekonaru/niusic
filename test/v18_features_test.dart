@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niusic/models/track.dart';
 import 'package:niusic/services/playback_queue.dart';
 import 'package:niusic/services/player_service.dart';
+import 'package:niusic/services/save_coalescer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +70,48 @@ void main() {
         throwsStateError,
       );
       expect(guard.busy, isFalse);
+    });
+  });
+
+  group('SaveCoalescer', () {
+    test('collapses requests made while a write is pending', () async {
+      final saves = SaveCoalescer();
+      final gate = Completer<void>();
+      var written = 0;
+      Future<void> write() async {
+        written++;
+        await gate.future;
+      }
+
+      final first = saves.run('k', write);
+      saves.run('k', write);
+      saves.run('k', write);
+      expect(saves.isPending('k'), isTrue);
+      gate.complete();
+      await first;
+      expect(written, 2);
+      expect(saves.runsFor('k'), 2);
+      expect(saves.isPending('k'), isFalse);
+    });
+
+    test('independent keys do not block each other', () async {
+      final saves = SaveCoalescer();
+      final gate = Completer<void>();
+      final blocked = saves.run('a', () => gate.future);
+      await saves.run('b', () async {});
+      expect(saves.runsFor('b'), 1);
+      gate.complete();
+      await blocked;
+    });
+
+    test('keeps working after a write throws', () async {
+      final saves = SaveCoalescer();
+      await expectLater(
+        saves.run('k', () async => throw StateError('disk')),
+        throwsStateError,
+      );
+      await saves.run('k', () async {});
+      expect(saves.runsFor('k'), 2);
     });
   });
 
