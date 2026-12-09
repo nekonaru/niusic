@@ -1,5 +1,18 @@
 # Changelog
 
+## v22.0.0
+
+Alat penguatan perpustakaan.
+
+### Fitur baru
+
+- **Pencarian global.** Satu bar di app bar mencari lagu, album, artis, playlist, dan riwayat sekaligus.
+- **Penjelajah folder.** Chip tampilan Library kini berputar ke Folder, mengelompokkan lagu lokal per direktori.
+- **Impor dan ekspor M3U.** Impor file M3U atau M3U8 sebagai playlist, dan bagikan playlist mana pun sebagai M3U untuk pemutar lain.
+- **Editor tag diperluas.** Genre, artis album, tahun, dan nomor track bisa diedit selain judul, artis, dan album.
+- **Pembuat smart playlist.** Buat playlist dari aturan (field, operator, nilai) yang dievaluasi langsung terhadap perpustakaan, termasuk genre, tahun, durasi, terunduh, dan favorit.
+- **Rak baru ditambahkan.** Home menampilkan lagu hasil scan terbaru.
+
 ## v21.0.0
 
 Polesan native dan performa.

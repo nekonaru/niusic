@@ -304,6 +304,16 @@ void _editMetaDialog(
   final titleController = TextEditingController(text: track.title);
   final artistController = TextEditingController(text: track.author ?? '');
   final albumController = TextEditingController(text: track.album ?? '');
+  final albumArtistController = TextEditingController(
+    text: track.albumArtist ?? '',
+  );
+  final genreController = TextEditingController(text: track.genre ?? '');
+  final yearController = TextEditingController(
+    text: track.year?.toString() ?? '',
+  );
+  final trackNumberController = TextEditingController(
+    text: track.trackNumber?.toString() ?? '',
+  );
   showDialog<void>(
     context: context,
     builder: (context) {
@@ -315,15 +325,33 @@ void _editMetaDialog(
             children: [
               TextField(
                 controller: titleController,
-                decoration: InputDecoration(labelText: strings.trackDetails),
+                decoration: InputDecoration(labelText: strings.fieldTitle),
               ),
               TextField(
                 controller: artistController,
-                decoration: InputDecoration(labelText: strings.sortByArtist),
+                decoration: InputDecoration(labelText: strings.fieldArtist),
               ),
               TextField(
                 controller: albumController,
-                decoration: InputDecoration(labelText: strings.albums),
+                decoration: InputDecoration(labelText: strings.fieldAlbum),
+              ),
+              TextField(
+                controller: albumArtistController,
+                decoration: InputDecoration(labelText: strings.albumArtist),
+              ),
+              TextField(
+                controller: genreController,
+                decoration: InputDecoration(labelText: strings.genre),
+              ),
+              TextField(
+                controller: yearController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: strings.year),
+              ),
+              TextField(
+                controller: trackNumberController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: strings.trackNumber),
               ),
             ],
           ),
@@ -340,6 +368,10 @@ void _editMetaDialog(
                 title: titleController.text,
                 artist: artistController.text,
                 album: albumController.text,
+                albumArtist: albumArtistController.text,
+                genre: genreController.text,
+                year: int.tryParse(yearController.text.trim()),
+                trackNumber: int.tryParse(trackNumberController.text.trim()),
               );
               if (context.mounted) Navigator.pop(context);
             },

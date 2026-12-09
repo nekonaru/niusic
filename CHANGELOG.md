@@ -1,5 +1,18 @@
 # Changelog
 
+## v22.0.0
+
+Library power tools.
+
+### New features
+
+- **Global search.** One bar in the app bar searches songs, albums, artists, playlists, and history at once.
+- **Folder browser.** The Library view chip now cycles to Folders, grouping local tracks by their directory.
+- **M3U import and export.** Import an M3U or M3U8 file as a playlist, and share any playlist as M3U for other players.
+- **Extended tag editor.** Genre, album artist, year, and track number can be edited next to title, artist, and album.
+- **Smart playlist builder.** Create playlists from rules (field, operator, value) that are evaluated live against the library, including genre, year, duration, downloaded, and favorite.
+- **Recently added shelf.** Home shows the newest scanned tracks.
+
 ## v21.0.0
 
 Native polish and performance.

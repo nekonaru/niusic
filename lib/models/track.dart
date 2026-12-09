@@ -13,6 +13,8 @@ class Track {
     this.durationSeconds,
     this.downloadPath,
     this.album,
+    this.albumArtist,
+    this.genre,
     this.year,
     this.trackNumber,
     this.dateAdded,
@@ -31,6 +33,8 @@ class Track {
   final int? durationSeconds;
   final String? downloadPath;
   final String? album;
+  final String? albumArtist;
+  final String? genre;
   final int? year;
   final int? trackNumber;
   final int? dateAdded;
@@ -98,6 +102,10 @@ class Track {
     String? titleOverride,
     String? authorOverride,
     String? albumOverride,
+    String? albumArtist,
+    String? genre,
+    int? year,
+    int? trackNumber,
     String? url,
     String? downloadPath,
   }) {
@@ -113,8 +121,10 @@ class Track {
       durationSeconds: durationSeconds,
       downloadPath: downloadPath ?? this.downloadPath,
       album: albumOverride ?? album,
-      year: year,
-      trackNumber: trackNumber,
+      albumArtist: albumArtist ?? this.albumArtist,
+      genre: genre ?? this.genre,
+      year: year ?? this.year,
+      trackNumber: trackNumber ?? this.trackNumber,
       dateAdded: dateAdded,
       albumArtUri: albumArtUri,
       albumId: albumId,
@@ -148,6 +158,10 @@ class Track {
     if (dp != null && dp.isNotEmpty) map['dpath'] = dp;
     final al = album;
     if (al != null && al.isNotEmpty) map['album'] = al;
+    final aa = albumArtist;
+    if (aa != null && aa.isNotEmpty) map['albumArtist'] = aa;
+    final g = genre;
+    if (g != null && g.isNotEmpty) map['genre'] = g;
     final yr = year;
     if (yr != null && yr > 0) map['year'] = yr.toString();
     final tn = trackNumber;
@@ -204,6 +218,8 @@ class Track {
       durationSeconds: dur,
       downloadPath: json['dpath'] as String?,
       album: json['album'] as String?,
+      albumArtist: json['albumArtist'] as String?,
+      genre: json['genre'] as String?,
       year: int.tryParse('${json['year']}'),
       trackNumber: int.tryParse('${json['track']}'),
       dateAdded: int.tryParse('${json['added']}'),

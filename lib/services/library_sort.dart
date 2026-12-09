@@ -10,6 +10,28 @@ String _titleKey(String title) {
   return lowered.replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
 }
 
+/// Directory that contains [track], or a label for streamed tracks.
+String folderOf(Track track) {
+  final path = track.path;
+  if (path == null || path.isEmpty) {
+    return track.isRemote ? 'Online' : 'Unknown';
+  }
+  final normalized = path.replaceAll('\\', '/');
+  final slash = normalized.lastIndexOf('/');
+  return slash <= 0 ? normalized : normalized.substring(0, slash);
+}
+
+/// Groups tracks by their containing folder. Folders are sorted by path.
+Map<String, List<Track>> groupByFolder(List<Track> tracks) {
+  final grouped = <String, List<Track>>{};
+  for (final track in tracks) {
+    grouped.putIfAbsent(folderOf(track), () => <Track>[]).add(track);
+  }
+  final keys = grouped.keys.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return <String, List<Track>>{for (final key in keys) key: grouped[key]!};
+}
+
 /// Returns a sorted copy of [tracks] without mutating it.
 List<Track> sortLibrary(
   List<Track> tracks,

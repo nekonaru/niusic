@@ -418,9 +418,23 @@ class _NiusicAppState extends State<NiusicApp> {
                   ],
                 )
               : Center(child: CircularProgressIndicator());
+          final searchAction = IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: strings.globalSearch,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) =>
+                    GlobalSearchScreen(state: state, strings: strings),
+              ),
+            ),
+          );
           final scaffold = desktop
               ? Scaffold(
-                  appBar: AppBar(title: Text('Niusic')),
+                  appBar: AppBar(
+                    title: Text('Niusic'),
+                    actions: [searchAction],
+                  ),
                   body: Row(
                     children: [
                       _rail(strings),
@@ -430,7 +444,10 @@ class _NiusicAppState extends State<NiusicApp> {
                   ),
                 )
               : Scaffold(
-                  appBar: AppBar(title: Text('Niusic')),
+                  appBar: AppBar(
+                    title: Text('Niusic'),
+                    actions: [searchAction],
+                  ),
                   body: body,
                   bottomNavigationBar: Column(
                     mainAxisSize: MainAxisSize.min,

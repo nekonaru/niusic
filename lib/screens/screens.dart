@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -12,12 +14,15 @@ import '../l10n/app_strings.dart';
 import '../models/lyrics.dart';
 import '../models/playlist.dart';
 import '../models/radio_station.dart';
+import '../models/smart_rule.dart';
 import '../models/track.dart';
 import '../models/video_result.dart';
 import '../services/backup_service.dart';
 import 'collection_detail.dart';
+import '../services/global_search.dart';
 import '../services/lyrics_service.dart';
 import '../services/library_sort.dart';
+import '../services/m3u_service.dart';
 import '../services/player_service.dart';
 import '../ui/responsive.dart';
 import '../ui/ni_tokens.dart';
@@ -33,6 +38,7 @@ part 'radio_view.dart';
 part 'waveform.dart';
 part 'stats_screens.dart';
 part 'app_shell_bits.dart';
+part 'global_search.dart';
 
 String fmt(Duration d) {
   final m = d.inMinutes;

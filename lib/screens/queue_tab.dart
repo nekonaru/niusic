@@ -236,6 +236,16 @@ class PlaylistsScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               IconButton(
+                icon: const Icon(Icons.playlist_add_check),
+                tooltip: strings.createSmartPlaylist,
+                onPressed: () => _smartDialog(context),
+              ),
+              IconButton(
+                icon: const Icon(Icons.file_open_outlined),
+                tooltip: strings.importM3u,
+                onPressed: () => _importM3u(context),
+              ),
+              IconButton(
                 icon: const Icon(Icons.merge_type),
                 tooltip: strings.duplicates,
                 onPressed: () => _showDuplicates(context),
@@ -326,11 +336,19 @@ class PlaylistsScreen extends StatelessWidget {
                     for (final id in playlist.trackIds) {
                       seconds += byId[id]?.durationSeconds ?? 0;
                     }
+                    final smartCount = playlist.isSmart
+                        ? state.tracksOfPlaylist(playlist).length
+                        : playlist.length;
                     return Card(
                       key: ValueKey<String>(playlist.id),
                       margin: const EdgeInsets.symmetric(horizontal: 8),
                       child: ListTile(
                         leading: () {
+                          if (playlist.isSmart) {
+                            return const CircleAvatar(
+                              child: Icon(Icons.auto_awesome),
+                            );
+                          }
                           final coverId = playlist.coverTrackId;
                           final cover = coverId == null
                               ? null
@@ -345,7 +363,8 @@ class PlaylistsScreen extends StatelessWidget {
                         }(),
                         title: Text(playlist.name),
                         subtitle: Text(
-                          '${playlist.length} ${strings.tracksCount}'
+                          '$smartCount ${strings.tracksCount}'
+                          '${playlist.isSmart ? ' · ${strings.smartPlaylists}' : ''}'
                           '${seconds > 0 ? ' · ${fmt(Duration(seconds: seconds))}' : ''}',
                         ),
                         trailing: Row(
@@ -364,7 +383,23 @@ class PlaylistsScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        onTap: () => _openPlaylist(context, playlist),
+                        onTap: () {
+                          if (playlist.isSmart) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (context) => CollectionDetailScreen(
+                                  title: playlist.name,
+                                  tracks: state.tracksOfPlaylist(playlist),
+                                  state: state,
+                                  strings: strings,
+                                ),
+                              ),
+                            );
+                          } else {
+                            _openPlaylist(context, playlist);
+                          }
+                        },
                       ),
                     );
                   },
@@ -466,6 +501,88 @@ class PlaylistsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// Reads an M3U file, adds its audio files to the library, and creates a
+  /// playlist from them.
+  Future<void> _importM3u(BuildContext context) async {
+    List<PlatformFile> files;
+    try {
+      files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>['m3u', 'm3u8'],
+      );
+    } catch (_) {
+      return;
+    }
+    if (files.isEmpty) {
+      return;
+    }
+    final file = files.first;
+    final bytes = await file.readAsBytes();
+    final content = utf8.decode(bytes, allowMalformed: true);
+    final path = file.path;
+    final baseDir = path == null ? null : File(path).parent.path;
+    final entries = M3uService.parse(content, baseDir: baseDir);
+    final audio = M3uService.audioFiles(entries);
+    if (audio.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.importFailed)));
+      }
+      return;
+    }
+    await state.addPaths(audio);
+    final wanted = audio.toSet();
+    final tracks = state.library
+        .where((track) => wanted.contains(track.path))
+        .toList();
+    final rawName = file.name.replaceAll(
+      RegExp(r'\.m3u8?$', caseSensitive: false),
+      '',
+    );
+    final playlist = await state.createPlaylist(
+      rawName.isEmpty ? strings.importM3u : rawName,
+    );
+    await state.addTracksToPlaylist(playlist, tracks);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.importedPlaylist)));
+    }
+  }
+
+  Future<void> _exportM3u(
+    BuildContext context,
+    List<Track> tracks,
+    String name,
+  ) async {
+    final entries = tracks
+        .map((track) => track.path ?? track.url ?? '')
+        .where((entry) => entry.isNotEmpty);
+    try {
+      final temp = await getTemporaryDirectory();
+      final file = File('${temp.path}/${M3uService.fileNameFor(name)}');
+      await file.writeAsString(M3uService.build(entries));
+      await SharePlus.instance.share(
+        ShareParams(files: <XFile>[XFile(file.path)], subject: name),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.importFailed)));
+      }
+    }
+  }
+
+  Future<void> _smartDialog(BuildContext context) async {
+    final result = await showDialog<({String name, List<SmartRule> rules})>(
+      context: context,
+      builder: (context) => _SmartPlaylistDialog(strings: strings),
+    );
+    if (result == null || result.rules.isEmpty) {
+      return;
+    }
+    await state.createSmartPlaylist(result.name, result.rules);
   }
 
   Future<void> _nameDialog(
@@ -570,6 +687,13 @@ class PlaylistsScreen extends StatelessWidget {
                       ? null
                       : () => state.setPlaylistCover(playlist, tracks.first.id),
                 ),
+                IconButton(
+                  icon: const Icon(Icons.ios_share),
+                  tooltip: strings.exportM3u,
+                  onPressed: tracks.isEmpty
+                      ? null
+                      : () => _exportM3u(context, tracks, playlist.name),
+                ),
               ],
             ),
             body: tracks.isEmpty
@@ -614,6 +738,211 @@ class PlaylistsScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _RuleDraft {
+  SmartField field = SmartField.title;
+  SmartOp op = SmartOp.contains;
+  final TextEditingController value = TextEditingController();
+  bool flag = true;
+
+  void dispose() => value.dispose();
+}
+
+/// Builds a smart playlist from field, operator and value rows.
+class _SmartPlaylistDialog extends StatefulWidget {
+  const _SmartPlaylistDialog({required this.strings});
+
+  final AppStrings strings;
+
+  @override
+  State<_SmartPlaylistDialog> createState() => _SmartPlaylistDialogState();
+}
+
+class _SmartPlaylistDialogState extends State<_SmartPlaylistDialog> {
+  final TextEditingController _name = TextEditingController();
+  final List<_RuleDraft> _rules = <_RuleDraft>[_RuleDraft()];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    for (final rule in _rules) {
+      rule.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _isBoolean(SmartField field) =>
+      field == SmartField.downloaded || field == SmartField.favorite;
+
+  bool _isNumber(SmartField field) =>
+      field == SmartField.year || field == SmartField.duration;
+
+  String _fieldLabel(SmartField field) {
+    final strings = widget.strings;
+    return switch (field) {
+      SmartField.title => strings.fieldTitle,
+      SmartField.artist => strings.fieldArtist,
+      SmartField.album => strings.fieldAlbum,
+      SmartField.genre => strings.fieldGenre,
+      SmartField.year => strings.fieldYear,
+      SmartField.duration => strings.fieldDuration,
+      SmartField.downloaded => strings.fieldDownloaded,
+      SmartField.favorite => strings.fieldFavorite,
+    };
+  }
+
+  String _opLabel(SmartOp op) {
+    final strings = widget.strings;
+    return switch (op) {
+      SmartOp.contains => strings.opContains,
+      SmartOp.equals => strings.opEquals,
+      SmartOp.atLeast => strings.opAtLeast,
+      SmartOp.atMost => strings.opAtMost,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return AlertDialog(
+      title: Text(strings.createSmartPlaylist),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _name,
+                decoration: InputDecoration(labelText: strings.playlistName),
+              ),
+              const SizedBox(height: 12),
+              for (var i = 0; i < _rules.length; i++) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: DropdownButton<SmartField>(
+                        isExpanded: true,
+                        value: _rules[i].field,
+                        items: [
+                          for (final field in SmartField.values)
+                            DropdownMenuItem(
+                              value: field,
+                              child: Text(
+                                _fieldLabel(field),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() => _rules[i].field = value);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButton<SmartOp>(
+                        isExpanded: true,
+                        value: _rules[i].op,
+                        items: [
+                          for (final op in SmartOp.values)
+                            DropdownMenuItem(
+                              value: op,
+                              child: Text(
+                                _opLabel(op),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() => _rules[i].op = value);
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline),
+                      tooltip: strings.removeRule,
+                      onPressed: _rules.length == 1
+                          ? null
+                          : () => setState(() {
+                              _rules.removeAt(i).dispose();
+                            }),
+                    ),
+                  ],
+                ),
+                if (_isBoolean(_rules[i].field))
+                  DropdownButton<bool>(
+                    isExpanded: true,
+                    value: _rules[i].flag,
+                    items: const [
+                      DropdownMenuItem(value: true, child: Text('true')),
+                      DropdownMenuItem(value: false, child: Text('false')),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _rules[i].flag = value);
+                    },
+                  )
+                else
+                  TextField(
+                    controller: _rules[i].value,
+                    keyboardType: _isNumber(_rules[i].field)
+                        ? TextInputType.number
+                        : TextInputType.text,
+                    decoration: InputDecoration(labelText: strings.ruleValue),
+                  ),
+                const Divider(),
+              ],
+              TextButton.icon(
+                onPressed: () => setState(() => _rules.add(_RuleDraft())),
+                icon: const Icon(Icons.add),
+                label: Text(strings.addRule),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final rules = <SmartRule>[
+              for (final rule in _rules)
+                SmartRule(
+                  field: rule.field,
+                  op: rule.op,
+                  value: _isBoolean(rule.field)
+                      ? rule.flag.toString()
+                      : rule.value.text.trim(),
+                ),
+            ].where((rule) => rule.value.isNotEmpty).toList();
+            if (rules.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(strings.smartPlaylistEmpty)),
+              );
+              return;
+            }
+            Navigator.pop(context, (
+              name: _name.text.trim().isEmpty
+                  ? strings.smartPlaylists
+                  : _name.text.trim(),
+              rules: rules,
+            ));
+          },
+          child: Text(strings.create),
+        ),
+      ],
     );
   }
 }

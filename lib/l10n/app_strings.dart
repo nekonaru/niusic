@@ -243,6 +243,46 @@ class AppStrings {
   String get songs => isId ? 'Lagu' : 'Songs';
   String get sortByRecentAdded => isId ? 'Baru ditambahkan' : 'Recently added';
   String get smartPlaylists => isId ? 'Playlist pintar' : 'Smart playlists';
+  String get folders => isId ? 'Folder' : 'Folders';
+  String get clear => isId ? 'Hapus' : 'Clear';
+  String get history => isId ? 'Riwayat' : 'History';
+  String get importM3u => isId ? 'Impor M3U' : 'Import M3U';
+  String get exportM3u => isId ? 'Ekspor M3U' : 'Export M3U';
+  String get importFailed =>
+      isId ? 'Gagal membaca playlist.' : 'Could not read the playlist.';
+  String get importedPlaylist =>
+      isId ? 'Playlist diimpor.' : 'Playlist imported.';
+  String get globalSearch => isId ? 'Cari semua' : 'Search everything';
+  String get searchAllHint => isId
+      ? 'Lagu, album, artis, playlist, riwayat'
+      : 'Songs, albums, artists, playlists, history';
+  String get genre => isId ? 'Genre' : 'Genre';
+  String get albumArtist => isId ? 'Artis album' : 'Album artist';
+  String get year => isId ? 'Tahun' : 'Year';
+  String get trackNumber => isId ? 'Nomor track' : 'Track number';
+  String get createSmartPlaylist =>
+      isId ? 'Buat smart playlist' : 'Create smart playlist';
+  String get addRule => isId ? 'Tambah aturan' : 'Add rule';
+  String get removeRule => isId ? 'Hapus aturan' : 'Remove rule';
+  String get ruleField => isId ? 'Field' : 'Field';
+  String get ruleOperator => isId ? 'Operator' : 'Operator';
+  String get ruleValue => isId ? 'Nilai' : 'Value';
+  String get smartPlaylistEmpty =>
+      isId ? 'Tambahkan minimal satu aturan.' : 'Add at least one rule.';
+  String get fieldTitle => isId ? 'Judul' : 'Title';
+  String get fieldArtist => isId ? 'Artis' : 'Artist';
+  String get fieldAlbum => isId ? 'Album' : 'Album';
+  String get fieldGenre => isId ? 'Genre' : 'Genre';
+  String get fieldYear => isId ? 'Tahun' : 'Year';
+  String get fieldDuration => isId ? 'Durasi (detik)' : 'Duration (seconds)';
+  String get fieldDownloaded => isId ? 'Terunduh' : 'Downloaded';
+  String get fieldFavorite => isId ? 'Favorit' : 'Favorite';
+  String get opContains => isId ? 'Mengandung' : 'Contains';
+  String get opEquals => isId ? 'Sama dengan' : 'Equals';
+  String get opAtLeast => isId ? 'Minimal' : 'At least';
+  String get opAtMost => isId ? 'Maksimal' : 'At most';
+  String get recentlyAddedSection =>
+      isId ? 'Baru ditambahkan' : 'Recently added';
   String get recentlyAdded => isId ? 'Baru ditambahkan' : 'Recently added';
   String get neverPlayed => isId ? 'Belum diputar' : 'Never played';
   String get duplicates => isId ? 'Lagu duplikat' : 'Duplicate tracks';

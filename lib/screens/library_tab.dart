@@ -172,28 +172,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               const SizedBox(width: 4),
               FilterChip(
-                avatar: Icon(
-                  view == 'songs'
-                      ? Icons.music_note
-                      : view == 'artists'
-                      ? Icons.person
-                      : Icons.album,
-                  size: 18,
-                ),
-                label: Text(
-                  view == 'songs'
-                      ? strings.songs
-                      : view == 'artists'
-                      ? strings.artists
-                      : strings.albums,
-                ),
+                avatar: Icon(switch (view) {
+                  'artists' => Icons.person,
+                  'albums' => Icons.album,
+                  'folders' => Icons.folder,
+                  _ => Icons.music_note,
+                }, size: 18),
+                label: Text(switch (view) {
+                  'artists' => strings.artists,
+                  'albums' => strings.albums,
+                  'folders' => strings.folders,
+                  _ => strings.songs,
+                }),
                 selected: view != 'songs',
                 onSelected: (_) => setState(() {
-                  view = view == 'songs'
-                      ? 'artists'
-                      : view == 'artists'
-                      ? 'albums'
-                      : 'songs';
+                  view = switch (view) {
+                    'songs' => 'artists',
+                    'artists' => 'albums',
+                    'albums' => 'folders',
+                    _ => 'songs',
+                  };
                 }),
               ),
             ],
@@ -307,16 +305,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget _groupedView(List<Track> tracks, String view, AppStrings strings) {
     final state = widget.state;
-    final grouped = <String, List<Track>>{};
-    for (final track in tracks) {
-      final key = view == 'artists'
-          ? (track.author ?? 'Unknown').trim().isEmpty
-                ? 'Unknown'
-                : track.author!.trim()
-          : (track.album ?? 'Unknown album').trim().isEmpty
-          ? 'Unknown album'
-          : track.album!.trim();
-      grouped.putIfAbsent(key, () => <Track>[]).add(track);
+    final Map<String, List<Track>> grouped;
+    if (view == 'folders') {
+      grouped = groupByFolder(tracks);
+    } else {
+      grouped = <String, List<Track>>{};
+      for (final track in tracks) {
+        final key = view == 'artists'
+            ? (track.author ?? 'Unknown').trim().isEmpty
+                  ? 'Unknown'
+                  : track.author!.trim()
+            : (track.album ?? 'Unknown album').trim().isEmpty
+            ? 'Unknown album'
+            : track.album!.trim();
+        grouped.putIfAbsent(key, () => <Track>[]).add(track);
+      }
     }
     final keys = grouped.keys.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
@@ -328,8 +331,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       itemBuilder: (context, index) {
         final key = keys[index];
         final children = grouped[key]!;
+        final folderName = key.replaceAll('\\', '/').split('/').last;
         return ExpansionTile(
-          leading: view == 'albums' && children.first.albumId != null
+          leading: view == 'folders'
+              ? const CircleAvatar(child: Icon(Icons.folder))
+              : view == 'albums' && children.first.albumId != null
               ? _AlbumArtImage(
                   state: state,
                   albumId: children.first.albumId!,
@@ -338,8 +344,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
               : CircleAvatar(
                   child: Icon(view == 'artists' ? Icons.person : Icons.album),
                 ),
-          title: Text(key, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('${children.length} ${strings.tracksCount}'),
+          title: Text(
+            view == 'folders' ? folderName : key,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            view == 'folders'
+                ? '${children.length} ${strings.tracksCount} · $key'
+                : '${children.length} ${strings.tracksCount}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           trailing: IconButton(
             icon: const Icon(Icons.open_in_new),
             tooltip: strings.trackDetails,

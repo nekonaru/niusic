@@ -60,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final downloads = state.downloadedTracks();
     final current = state.current;
     final topPlayed = state.topPlayed();
+    final recentlyAdded = state.recentlyAdded();
     final continueTracks = state.resumePositions.entries
         .where((entry) => entry.value > 0)
         .map((entry) {
@@ -307,6 +308,71 @@ class _HomeScreenState extends State<HomeScreen> {
                               value: progress,
                               minHeight: 4,
                               borderRadius: BorderRadius.circular(NiRadius.sm),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        if (recentlyAdded.isNotEmpty) ...[
+          _sectionTitle(strings.recentlyAddedSection, Icons.new_releases),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 116,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: recentlyAdded.length,
+              itemBuilder: (context, index) {
+                final track = recentlyAdded[index];
+                return SizedBox(
+                  width: 150,
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        final queueIndex = state.queueIndexOf(track);
+                        if (queueIndex >= 0) {
+                          state.playAt(queueIndex);
+                        } else {
+                          state.playTracksNow(<Track>[track]);
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(NiSpace.md),
+                        child: Row(
+                          children: [
+                            _heroArtwork(track, 48),
+                            const SizedBox(width: NiSpace.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    track.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    track.subtitle ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),

@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/playlist.dart';
 import '../models/radio_station.dart';
+import '../models/smart_rule.dart';
 import '../models/track.dart';
 import '../models/video_result.dart';
 import 'audio_handler.dart';
@@ -25,6 +26,7 @@ import 'library_sort.dart';
 import 'lyrics_service.dart';
 import 'playback_queue.dart';
 import 'save_coalescer.dart';
+import 'smart_playlist.dart';
 import 'radio_service.dart';
 import 'scanner_service.dart';
 import 'stream_service.dart';
@@ -523,6 +525,20 @@ class AppState extends ChangeNotifier {
   }
 
   int queueIndexOf(Track track) => queue.indexWhere((t) => t.id == track.id);
+
+  /// Tracks of a playlist. Smart playlists are evaluated from their rules
+  /// against the current library, so their content is always fresh.
+  List<Track> tracksOfPlaylist(Playlist playlist) {
+    if (playlist.isSmart) {
+      return evaluateSmartPlaylist(
+        rules: playlist.rules!,
+        library: library,
+        isFavorite: isFavoriteId,
+      );
+    }
+    final byId = <String, Track>{for (final t in library) t.id: t};
+    return playlist.trackIds.map((id) => byId[id]).whereType<Track>().toList();
+  }
 
   List<Track> searchLibrary(String query) {
     final needle = query.trim().toLowerCase();
@@ -1066,6 +1082,10 @@ class AppState extends ChangeNotifier {
     String? title,
     String? artist,
     String? album,
+    String? albumArtist,
+    String? genre,
+    int? year,
+    int? trackNumber,
   }) async {
     if (title != null && title.trim().isNotEmpty) {
       metaTitle[track.id] = title.trim();
@@ -1086,6 +1106,10 @@ class AppState extends ChangeNotifier {
       titleOverride: metaTitle[track.id],
       authorOverride: metaArtist[track.id],
       albumOverride: metaAlbum[track.id],
+      albumArtist: albumArtist?.trim(),
+      genre: genre?.trim(),
+      year: year,
+      trackNumber: trackNumber,
     );
     final li = library.indexWhere((t) => t.id == track.id);
     if (li >= 0) library[li] = updated;
@@ -2784,6 +2808,13 @@ class AppState extends ChangeNotifier {
     await playAt(index);
   }
 
+  /// Newest tracks by scan date, for the Home shelf.
+  List<Track> recentlyAdded({int limit = 10}) {
+    final list = library.where((track) => track.dateAdded != null).toList()
+      ..sort((a, b) => b.dateAdded!.compareTo(a.dateAdded!));
+    return list.take(limit).toList();
+  }
+
   List<MapEntry<String, int>> topArtists({int limit = 5}) {
     final counts = <String, int>{};
     final byId = <String, Track>{for (final track in library) track.id: track};
@@ -3284,6 +3315,22 @@ class AppState extends ChangeNotifier {
     return playlist;
   }
 
+  /// Creates a playlist whose tracks are computed from rules.
+  Future<Playlist> createSmartPlaylist(
+    String name,
+    List<SmartRule> rules,
+  ) async {
+    final playlist = Playlist(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim().isEmpty ? 'Smart' : name.trim(),
+      rules: rules,
+    );
+    playlists.add(playlist);
+    await _savePlaylists();
+    notifyListeners();
+    return playlist;
+  }
+
   Future<void> renamePlaylist(Playlist playlist, String name) async {
     playlist.name = name.trim();
     await _savePlaylists();
@@ -3325,11 +3372,7 @@ class AppState extends ChangeNotifier {
     Playlist playlist, {
     bool shuffleAll = false,
   }) async {
-    final byId = <String, Track>{for (final track in library) track.id: track};
-    final tracks = playlist.trackIds
-        .map((id) => byId[id])
-        .whereType<Track>()
-        .toList();
+    final tracks = tracksOfPlaylist(playlist);
     if (tracks.isEmpty) {
       return;
     }

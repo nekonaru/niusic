@@ -1,3 +1,4 @@
+import 'smart_rule.dart';
 import 'track.dart';
 
 class Playlist {
@@ -6,12 +7,22 @@ class Playlist {
     required this.name,
     List<String>? trackIds,
     this.coverTrackId,
-  }) : trackIds = trackIds ?? <String>[];
+    List<SmartRule>? rules,
+  }) : trackIds = trackIds ?? <String>[],
+       rules = rules == null || rules.isEmpty
+           ? null
+           : List<SmartRule>.of(rules);
 
   final String id;
   String name;
   List<String> trackIds;
   String? coverTrackId;
+
+  /// Smart playlists compute their tracks from these rules instead of the
+  /// stored [trackIds].
+  List<SmartRule>? rules;
+
+  bool get isSmart => rules != null && rules!.isNotEmpty;
 
   int get length => trackIds.length;
 
@@ -33,6 +44,7 @@ class Playlist {
       'name': name,
       'trackIds': trackIds,
       'cover': coverTrackId,
+      if (rules != null) 'rules': rules!.map((rule) => rule.toJson()).toList(),
     };
   }
 
@@ -47,11 +59,21 @@ class Playlist {
         }
       }
     }
+    final rulesRaw = json['rules'];
+    final rules = <SmartRule>[];
+    if (rulesRaw is List) {
+      for (final item in rulesRaw) {
+        if (item is Map<String, dynamic>) {
+          rules.add(SmartRule.fromJson(item));
+        }
+      }
+    }
     return Playlist(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'Untitled',
       trackIds: ids,
       coverTrackId: json['cover'] as String?,
+      rules: rules,
     );
   }
 }
