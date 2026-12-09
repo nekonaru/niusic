@@ -1,5 +1,25 @@
 # Changelog
 
+## v23.0.0
+
+Player and queue mastery.
+
+### New features
+
+- **Queue tabs and undo.** The queue screen has Queue and History tabs. A removed track can be undone from the snackbar, and history can be cleared.
+- **Lyrics offset.** Shift synced lyrics by 0.5 seconds in either direction. The offset is saved per track.
+- **Lyrics editing.** Edit synced and plain lyrics by hand, and the result is cached for next time.
+- **Share lyrics.** Share the lyrics text together with the track title.
+- **Custom EQ presets.** Save the current band gains as a named preset and delete them later.
+
+### Bug fixes
+
+- **EQ preset stacking.** Selecting a built-in preset used to add its boost on top of the current gains, so tapping the same preset kept making it louder. Presets are now absolute curves.
+
+### Deferred
+
+- **Crossfade.** It needs a second player and a volume handoff in the core queue. It stays in the roadmap until the gapless path is verified on a device.
+
 ## v22.0.0
 
 Library power tools.

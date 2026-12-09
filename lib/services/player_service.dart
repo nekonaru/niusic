@@ -85,6 +85,7 @@ const String _keyFocusMode = 'focus_mode';
 const String _keyEndAction = 'end_action';
 const String _keyAbLoop = 'ab_loop_v1';
 const String _keyEqPreset = 'eq_preset';
+const String _keyCustomEqPresets = 'eq_custom_presets_v1';
 const String _keyGapless = 'gapless_enabled';
 const String _keyTrackStats = 'track_stats_v1';
 const String _keyLastPlayed = 'last_played_v1';
@@ -321,6 +322,7 @@ class AppState extends ChangeNotifier {
   int? abLoopA;
   int? abLoopB;
   String eqPreset = 'flat';
+  final Map<String, List<double>> customEqPresets = <String, List<double>>{};
   bool themeFromArt = false;
   bool sleepUntilEnd = false;
   final List<QueuePreset> queuePresets = <QueuePreset>[];
@@ -620,6 +622,24 @@ class AppState extends ChangeNotifier {
     focusMode = prefs.getBool(_keyFocusMode) ?? false;
     endAction = prefs.getString(_keyEndAction) ?? 'next';
     eqPreset = prefs.getString(_keyEqPreset) ?? 'flat';
+    final customEqRaw = prefs.getString(_keyCustomEqPresets);
+    if (customEqRaw != null) {
+      try {
+        final decoded = jsonDecode(customEqRaw) as Map<String, dynamic>;
+        customEqPresets
+          ..clear()
+          ..addAll(
+            decoded.map(
+              (key, value) => MapEntry(
+                key,
+                (value as List).map((v) => (v as num).toDouble()).toList(),
+              ),
+            ),
+          );
+      } catch (_) {
+        customEqPresets.clear();
+      }
+    }
     gaplessEnabled = prefs.getBool(_keyGapless) ?? false;
     themeFromArt = prefs.getBool(_keyThemeFromArt) ?? false;
     sleepUntilEnd = prefs.getBool(_keySleepUntilEnd) ?? false;
@@ -2537,11 +2557,42 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  final List<({int index, Track track})> _queueUndo =
+      <({int index, Track track})>[];
+
+  bool get canUndoQueueRemove => _queueUndo.isNotEmpty;
+
+  /// Puts the last removed queue item back at its old position.
+  Future<void> undoQueueRemove() async {
+    if (_queueUndo.isEmpty) {
+      return;
+    }
+    final entry = _queueUndo.removeLast();
+    final index = entry.index.clamp(0, queue.length);
+    queue.insert(index, entry.track);
+    if (queueIndex < 0) {
+      queueIndex = 0;
+    } else if (index <= queueIndex) {
+      queueIndex++;
+    }
+    queueVersion++;
+    unawaited(_invalidateGapless());
+    await _saveQueue();
+    notifyListeners();
+  }
+
+  Future<void> clearHistory() async {
+    historyIds.clear();
+    await _saveHistory();
+    notifyListeners();
+  }
+
   void removeQueueItem(int index) {
     if (index < 0 || index >= queue.length) {
       return;
     }
     final wasCurrent = index == queueIndex;
+    final removed = queue[index];
     queue.removeAt(index);
     if (queue.isEmpty) {
       queueIndex = -1;
@@ -2562,6 +2613,10 @@ class AppState extends ChangeNotifier {
       unawaited(_saveQueue());
       unawaited(playAt(queueIndex));
       return;
+    }
+    _queueUndo.add((index: index, track: removed));
+    if (_queueUndo.length > 20) {
+      _queueUndo.removeAt(0);
     }
     if (index < queueIndex) {
       queueIndex--;
@@ -2864,6 +2919,22 @@ class AppState extends ChangeNotifier {
     await prefs.setString(_keyLyricsCache, jsonEncode(lyricsCache));
   }
 
+  /// Stores the user's sync offset for cached lyrics, in seconds.
+  Future<void> setLyricsOffset(
+    String title,
+    String artist,
+    double seconds,
+  ) async {
+    final key = '$title|$artist';
+    final data = lyricsCache[key];
+    if (data == null) {
+      return;
+    }
+    lyricsCache[key] = <String, dynamic>{...data, 'offset': seconds};
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyLyricsCache, jsonEncode(lyricsCache));
+  }
+
   /// Fetches and stores lyrics for library tracks that have none cached.
   /// Returns the number of lyrics newly saved. [onProgress] reports the count
   /// processed so far and the total in the batch.
@@ -3061,21 +3132,59 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stores the current band gains as a named custom preset.
+  Future<void> saveCustomEqPreset(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    customEqPresets[trimmed] = List<double>.of(equalizerGains);
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyCustomEqPresets, jsonEncode(customEqPresets));
+    eqPreset = 'custom:$trimmed';
+    await prefs.setString(_keyEqPreset, eqPreset);
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomEqPreset(String name) async {
+    customEqPresets.remove(name);
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyCustomEqPresets, jsonEncode(customEqPresets));
+    if (eqPreset == 'custom:$name') {
+      await setEqPreset('flat');
+    } else {
+      notifyListeners();
+    }
+  }
+
   Future<void> _applyEqPreset(String preset) async {
     if (!Platform.isAndroid) return;
     try {
       final params = await equalizer.parameters;
-      final flat = <double>[for (final band in params.bands) band.gain];
+      final count = params.bands.length;
+      double at(int i) => count <= 1 ? 0 : i / (count - 1);
+      // Absolute curves. The old code added the preset on top of the current
+      // gains, so tapping the same preset again kept stacking the boost.
       final presets = <String, List<double>>{
-        'flat': List<double>.filled(flat.length, 0),
-        'bass': [for (final v in flat) v + 6],
-        'vocal': [for (final v in flat) v + 3],
-        'rock': [for (final v in flat) v + 4],
-        'jazz': [for (final v in flat) v + 2],
+        'flat': List<double>.filled(count, 0),
+        'bass': [for (var i = 0; i < count; i++) 6 * (1 - at(i))],
+        'vocal': [
+          for (var i = 0; i < count; i++) 4 * (1 - (2 * at(i) - 1).abs()) - 1,
+        ],
+        'rock': [for (var i = 0; i < count; i++) 4 * (2 * at(i) - 1).abs()],
+        'jazz': [
+          for (var i = 0; i < count; i++) 1 + 2 * (1 - (2 * at(i) - 1).abs()),
+        ],
       };
-      final target = presets[preset] ?? presets['flat']!;
+      List<double>? target;
+      if (preset.startsWith('custom:')) {
+        target = customEqPresets[preset.substring(7)];
+      }
+      target ??= presets[preset] ?? presets['flat']!;
+      final curve = target;
       for (var i = 0; i < params.bands.length; i++) {
-        final gain = target[i].clamp(params.minDecibels, params.maxDecibels);
+        final raw = i < curve.length ? curve[i] : 0.0;
+        final gain = raw.clamp(params.minDecibels, params.maxDecibels);
         equalizerGains[i] = gain;
         await params.bands[i].setGain(gain);
       }

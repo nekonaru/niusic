@@ -1,5 +1,25 @@
 # Changelog
 
+## v23.0.0
+
+Penguatan pemutar dan antrean.
+
+### Fitur baru
+
+- **Tab antrean dan undo.** Layar antrean punya tab Antrean dan Riwayat. Lagu yang dilepas bisa diurungkan dari snackbar, dan riwayat bisa dihapus.
+- **Offset lirik.** Geser lirik sinkron 0,5 detik ke dua arah. Offset disimpan per lagu.
+- **Edit lirik.** Edit lirik sinkron dan biasa secara manual, hasilnya di-cache untuk berikutnya.
+- **Bagikan lirik.** Bagikan teks lirik bersama judul lagu.
+- **Preset equalizer kustom.** Simpan gain band saat ini sebagai preset bernama dan hapus lagi nanti.
+
+### Perbaikan bug
+
+- **Preset EQ menumpuk.** Memilih preset bawaan dulu menambahkan boost di atas gain saat ini, jadi menekan preset yang sama terus menguat. Preset kini berupa kurva absolut.
+
+### Ditunda
+
+- **Crossfade.** Butuh player kedua dan serah terima volume di inti antrean. Tetap di roadmap sampai jalur gapless diverifikasi di perangkat.
+
 ## v22.0.0
 
 Alat penguatan perpustakaan.

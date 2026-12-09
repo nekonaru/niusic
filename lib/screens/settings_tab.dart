@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '22.0.0';
-  static const String buildNumber = '56';
+  static const String version = '23.0.0';
+  static const String buildNumber = '57';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,6 +43,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? strings.scanPermissionNeeded
                 : strings.scanUnavailable);
     });
+  }
+
+  Future<void> _saveEqPresetDialog() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.savePreset),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: strings.playlistName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text(strings.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name != null && name.trim().isNotEmpty) {
+      await state.saveCustomEqPreset(name);
+    }
   }
 
   Future<void> _requestNotifications() async {
@@ -554,6 +583,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     state.setEqPreset(preset.key),
                               ),
                             ),
+                          for (final custom in state.customEqPresets.keys)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: FilterChip(
+                                label: Text(custom),
+                                selected: state.eqPreset == 'custom:$custom',
+                                onSelected: (_) =>
+                                    state.setEqPreset('custom:$custom'),
+                                onDeleted: () =>
+                                    state.deleteCustomEqPreset(custom),
+                              ),
+                            ),
+                          ActionChip(
+                            avatar: const Icon(Icons.save_outlined, size: 18),
+                            label: Text(strings.savePreset),
+                            onPressed: _saveEqPresetDialog,
+                          ),
                         ],
                       ),
                     ),

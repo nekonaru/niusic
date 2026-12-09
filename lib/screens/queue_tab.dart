@@ -41,46 +41,132 @@ class QueueScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: state.queue.isEmpty
-          ? Center(child: Text(strings.noTrack))
-          : ReorderableListView.builder(
-              itemCount: state.queue.length,
-              onReorderItem: (oldIndex, newIndex) {
-                state.moveQueueItem(oldIndex, newIndex);
-              },
-              itemBuilder: (context, index) {
-                final track = state.queue[index];
-                final isCurrent = index == state.queueIndex;
-                return ListTile(
-                  // Include the index so duplicate tracks get distinct keys.
-                  key: ValueKey<String>('${track.id}#$index'),
-                  tileColor: isCurrent
-                      ? theme.colorScheme.primaryContainer.withValues(
-                          alpha: 0.5,
-                        )
-                      : null,
-                  leading: Icon(
-                    isCurrent ? Icons.graphic_eq : Icons.audiotrack,
-                    color: isCurrent ? theme.colorScheme.primary : null,
-                  ),
-                  title: Text(
-                    track.title,
-                    style: isCurrent
-                        ? TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                          )
-                        : null,
-                  ),
-                  subtitle: Text(track.subtitle ?? ''),
-                  trailing: IconButton(
-                    icon: Icon(Icons.remove_circle_outline),
-                    onPressed: () => state.removeQueueItem(index),
-                  ),
-                  onTap: () => state.playAt(index),
-                );
-              },
+      body: DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            TabBar(
+              tabs: [
+                Tab(text: strings.queue),
+                Tab(text: strings.history),
+              ],
             ),
+            Expanded(
+              child: TabBarView(
+                children: [_queueList(context, theme), _historyList(context)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _queueList(BuildContext context, ThemeData theme) {
+    if (state.queue.isEmpty) {
+      return Center(child: Text(strings.noTrack));
+    }
+    return ReorderableListView.builder(
+      itemCount: state.queue.length,
+      onReorderItem: (oldIndex, newIndex) {
+        state.moveQueueItem(oldIndex, newIndex);
+      },
+      itemBuilder: (context, index) {
+        final track = state.queue[index];
+        final isCurrent = index == state.queueIndex;
+        return ListTile(
+          // Include the index so duplicate tracks get distinct keys.
+          key: ValueKey<String>('${track.id}#$index'),
+          tileColor: isCurrent
+              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
+              : null,
+          leading: Icon(
+            isCurrent ? Icons.graphic_eq : Icons.audiotrack,
+            color: isCurrent ? theme.colorScheme.primary : null,
+          ),
+          title: Text(
+            track.title,
+            style: isCurrent
+                ? TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  )
+                : null,
+          ),
+          subtitle: Text(track.subtitle ?? ''),
+          trailing: IconButton(
+            icon: const Icon(Icons.remove_circle_outline),
+            onPressed: () {
+              state.removeQueueItem(index);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(track.title),
+                  action: SnackBarAction(
+                    label: strings.undo,
+                    onPressed: state.undoQueueRemove,
+                  ),
+                ),
+              );
+            },
+          ),
+          onTap: () => state.playAt(index),
+        );
+      },
+    );
+  }
+
+  Widget _historyList(BuildContext context) {
+    final byId = <String, Track>{
+      for (final track in state.library) track.id: track,
+    };
+    final tracks = state.historyIds
+        .map((id) => byId[id])
+        .whereType<Track>()
+        .toList();
+    if (tracks.isEmpty) {
+      return Center(child: Text(strings.emptyHistory));
+    }
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: state.clearHistory,
+            icon: const Icon(Icons.delete_sweep_outlined),
+            label: Text(strings.clear),
+          ),
+        ),
+        Expanded(
+          child: ListView.separated(
+            itemCount: tracks.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final track = tracks[index];
+              return ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(
+                  track.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  track.subtitle ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () {
+                  final queueIndex = state.queueIndexOf(track);
+                  if (queueIndex >= 0) {
+                    state.playAt(queueIndex);
+                  } else {
+                    state.playTracksNow(<Track>[track]);
+                  }
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

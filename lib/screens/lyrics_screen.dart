@@ -17,7 +17,127 @@ class _LyricsScreenState extends State<LyricsScreen> {
   List<SyncedLine> lines = <SyncedLine>[];
   int activeLine = -1;
   bool karaoke = false;
+  double _offsetSeconds = 0;
   final ScrollController _scroll = ScrollController();
+
+  /// Position with the user offset applied. A positive offset delays the
+  /// lyrics, which is what the plus button does when lines appear too early.
+  Duration get _effectivePosition {
+    final ms =
+        widget.state.position.inMilliseconds - (_offsetSeconds * 1000).round();
+    return Duration(milliseconds: ms < 0 ? 0 : ms);
+  }
+
+  void _setOffset(double value) {
+    setState(() => _offsetSeconds = value.clamp(-30.0, 30.0));
+    final track = widget.state.current;
+    if (track != null) {
+      unawaited(
+        widget.state.setLyricsOffset(
+          track.title,
+          track.subtitle ?? '',
+          _offsetSeconds,
+        ),
+      );
+    }
+    _onTick();
+  }
+
+  Future<void> _editLyrics() async {
+    final track = widget.state.current;
+    if (track == null) return;
+    final plainController = TextEditingController(
+      text: result?.plainLyrics ?? '',
+    );
+    final syncedController = TextEditingController(
+      text: result?.syncedLyrics ?? '',
+    );
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(widget.strings.editLyrics),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: syncedController,
+                  maxLines: 6,
+                  decoration: InputDecoration(
+                    labelText: widget.strings.synced,
+                    hintText: '[00:12.50] line',
+                  ),
+                ),
+                TextField(
+                  controller: plainController,
+                  maxLines: 6,
+                  decoration: InputDecoration(labelText: widget.strings.plain),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(widget.strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(widget.strings.save),
+          ),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final synced = syncedController.text.trim();
+      await widget.state.cacheLyrics(
+        track.title,
+        track.subtitle ?? '',
+        <String, dynamic>{
+          'title': result?.title ?? track.title,
+          'artist': result?.artist ?? track.subtitle ?? '',
+          'plain': plainController.text,
+          'synced': synced.isEmpty ? null : synced,
+          'offset': _offsetSeconds,
+        },
+      );
+      if (mounted) {
+        setState(() {
+          result = LyricsResult(
+            title: result?.title ?? track.title,
+            artist: result?.artist ?? track.subtitle ?? '',
+            plainLyrics: plainController.text,
+            syncedLyrics: synced.isEmpty ? null : synced,
+          );
+          lines = synced.isEmpty
+              ? <SyncedLine>[]
+              : widget.state.lyricsService.parseSynced(synced);
+        });
+        _onTick();
+      }
+    }
+    plainController.dispose();
+    syncedController.dispose();
+  }
+
+  Future<void> _shareLyrics() async {
+    final track = widget.state.current;
+    final body =
+        result?.plainLyrics ??
+        (lines.isEmpty ? '' : lines.map((line) => line.text).join('\n'));
+    if (body.isEmpty) return;
+    final header = track == null
+        ? ''
+        : '${track.title} - ${track.subtitle ?? ''}\n\n';
+    try {
+      await SharePlus.instance.share(ShareParams(text: '$header$body'));
+    } catch (_) {
+      // Share sheet not available.
+    }
+  }
 
   @override
   void initState() {
@@ -37,7 +157,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
     if (lines.isEmpty || !mounted) {
       return;
     }
-    final next = LyricsService.activeLineIndex(lines, widget.state.position);
+    final next = LyricsService.activeLineIndex(lines, _effectivePosition);
     if (next != activeLine) {
       setState(() => activeLine = next);
       _scrollToActive();
@@ -74,6 +194,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
         syncedLyrics: cached['synced'] as String?,
       );
       if (!mounted) return;
+      _offsetSeconds = (cached['offset'] as num?)?.toDouble() ?? 0;
       lines = r.syncedLyrics != null
           ? widget.state.lyricsService.parseSynced(r.syncedLyrics!)
           : <SyncedLine>[];
@@ -134,6 +255,41 @@ class _LyricsScreenState extends State<LyricsScreen> {
             onPressed: () => setState(() => karaoke = !karaoke),
           ),
         ],
+        bottom: result != null && result!.hasLyrics
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(44),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      tooltip: strings.offsetEarlier,
+                      onPressed: () => _setOffset(_offsetSeconds - 0.5),
+                    ),
+                    Text(
+                      '${_offsetSeconds >= 0 ? '+' : ''}'
+                      '${_offsetSeconds.toStringAsFixed(1)}s',
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      tooltip: strings.offsetLater,
+                      onPressed: () => _setOffset(_offsetSeconds + 0.5),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined),
+                      tooltip: strings.editLyrics,
+                      onPressed: _editLyrics,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.share),
+                      tooltip: strings.shareLyrics,
+                      onPressed: _shareLyrics,
+                    ),
+                  ],
+                ),
+              )
+            : null,
       ),
       body: loading
           ? Center(child: CircularProgressIndicator())
@@ -189,7 +345,10 @@ class _LyricsScreenState extends State<LyricsScreen> {
               itemBuilder: (context, index) {
                 final isActive = index == activeLine;
                 return InkWell(
-                  onTap: () => widget.state.seek(lines[index].time),
+                  onTap: () => widget.state.seek(
+                    lines[index].time +
+                        Duration(milliseconds: (_offsetSeconds * 1000).round()),
+                  ),
                   child: SizedBox(
                     height: 44,
                     child: Text(

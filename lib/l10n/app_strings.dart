@@ -245,6 +245,7 @@ class AppStrings {
   String get smartPlaylists => isId ? 'Playlist pintar' : 'Smart playlists';
   String get folders => isId ? 'Folder' : 'Folders';
   String get clear => isId ? 'Hapus' : 'Clear';
+  String get undo => isId ? 'Urungkan' : 'Undo';
   String get history => isId ? 'Riwayat' : 'History';
   String get importM3u => isId ? 'Impor M3U' : 'Import M3U';
   String get exportM3u => isId ? 'Ekspor M3U' : 'Export M3U';
@@ -336,6 +337,12 @@ class AppStrings {
       ? 'Simpan audio streaming saat diputar untuk putar ulang offline.'
       : 'Cache streaming audio while playing for offline replay.';
   String get seek => isId ? 'Geser posisi lagu' : 'Seek track position';
+  String get offsetEarlier => isId ? 'Lirik lebih awal' : 'Lyrics earlier';
+  String get offsetLater => isId ? 'Lirik lebih lambat' : 'Lyrics later';
+  String get editLyrics => isId ? 'Edit lirik' : 'Edit lyrics';
+  String get shareLyrics => isId ? 'Bagikan lirik' : 'Share lyrics';
+  String get synced => isId ? 'Lirik sinkron' : 'Synced lyrics';
+  String get plain => isId ? 'Lirik biasa' : 'Plain lyrics';
   String get equalizerUnavailable => isId
       ? 'Equalizer tidak tersedia di perangkat ini.'
       : 'Equalizer is not available on this device.';
