@@ -151,6 +151,13 @@ class CollectionDetailScreen extends StatelessWidget {
                 ? null
                 : () => state.addManyToFavorites(tracks),
           ),
+          IconButton(
+            icon: const Icon(Icons.download),
+            tooltip: strings.downloadAlbum,
+            onPressed: tracks.isEmpty
+                ? null
+                : () => state.enqueueDownloads(tracks),
+          ),
         ],
       ),
       body: tracks.isEmpty

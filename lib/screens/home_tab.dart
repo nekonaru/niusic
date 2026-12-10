@@ -568,6 +568,29 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         _sectionTitle(strings.downloads, Icons.download),
         const SizedBox(height: 12),
+        if (state.isDownloading) ...[
+          Card(
+            child: ListTile(
+              leading: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  value: state.downloadTotal > 0
+                      ? state.downloadReceived / state.downloadTotal
+                      : null,
+                ),
+              ),
+              title: Text(
+                state.downloadingTitle ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(strings.downloading),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (downloads.isEmpty)
           Card(
             child: Padding(

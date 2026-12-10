@@ -108,6 +108,7 @@ class Track {
     int? trackNumber,
     String? url,
     String? downloadPath,
+    bool clearDownload = false,
   }) {
     return Track(
       id: id,
@@ -119,7 +120,7 @@ class Track {
       thumbnailUrl: thumbnailUrl,
       videoId: videoId,
       durationSeconds: durationSeconds,
-      downloadPath: downloadPath ?? this.downloadPath,
+      downloadPath: clearDownload ? null : (downloadPath ?? this.downloadPath),
       album: albumOverride ?? album,
       albumArtist: albumArtist ?? this.albumArtist,
       genre: genre ?? this.genre,

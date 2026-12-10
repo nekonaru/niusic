@@ -1,5 +1,21 @@
 # Changelog
 
+## v26.0.0
+
+Unduhan dan offline.
+
+### Fitur baru
+
+- **Unduh album atau playlist.** Unduh semua lagu dalam koleksi atau playlist dengan satu tombol dari layarnya.
+- **Antrean unduhan.** Unduhan berjalan satu per satu dengan progres langsung di Home dan Pengaturan. Satu kegagalan tidak menghentikan lagu berikutnya.
+- **Unduh favorit otomatis.** Pengaturan opsional yang mengunduh lagu online saat ditambahkan ke Favorit.
+- **Batas penyimpanan.** Batas yang bisa diatur, menghapus unduhan paling jarang diputar saat terlampaui.
+- **Ekspor unduhan.** Bagikan file unduhan, atau salin ke folder di desktop.
+
+### Perbaikan bug
+
+- **Hapus unduhan.** Unduhan yang dihapus tetap berstatus terunduh karena model tidak bisa mengosongkan nilai. Kini benar benar dihapus dari perpustakaan dan antrean.
+
 ## v25.0.0
 
 Penemuan online.

@@ -811,6 +811,13 @@ class _PlaylistDetailScreenState extends State<_PlaylistDetailScreen> {
                 : () => state.setPlaylistCover(playlist, _tracks.first.id),
           ),
           IconButton(
+            icon: const Icon(Icons.download),
+            tooltip: strings.downloadAlbum,
+            onPressed: _tracks.isEmpty
+                ? null
+                : () => state.enqueueDownloads(_tracks),
+          ),
+          IconButton(
             icon: const Icon(Icons.ios_share),
             tooltip: strings.exportM3u,
             onPressed: _tracks.isEmpty ? null : () => _export(context),

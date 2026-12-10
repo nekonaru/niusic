@@ -271,6 +271,23 @@ class AppStrings {
   String get homepage => isId ? 'Situs web' : 'Homepage';
   String get tags => isId ? 'Tag' : 'Tags';
   String get copied => isId ? 'Disalin.' : 'Copied.';
+  String get exportDownloads => isId ? 'Ekspor unduhan' : 'Export downloads';
+  String exportedCount(int count) =>
+      isId ? '$count file diekspor.' : '$count files exported.';
+  String get storageLimit => isId ? 'Batas penyimpanan' : 'Storage limit';
+  String get storageLimitDesc => isId
+      ? 'Unduhan terlama dihapus saat batas terlampaui. 0 berarti tanpa batas.'
+      : 'Least recently played downloads are removed above the limit. 0 means unlimited.';
+  String get unlimited => isId ? 'Tanpa batas' : 'Unlimited';
+  String get autoDownloadFavorites =>
+      isId ? 'Unduh favorit otomatis' : 'Auto-download favorites';
+  String get autoDownloadFavoritesDesc => isId
+      ? 'Unduh lagu online saat ditambahkan ke favorit.'
+      : 'Download online tracks when they are added to Favorites.';
+  String get downloadAlbum =>
+      isId ? 'Unduh semua lagu ini' : 'Download all these tracks';
+  String get downloadQueueEmpty =>
+      isId ? 'Tidak ada unduhan aktif.' : 'No active downloads.';
   String get searchAllHint => isId
       ? 'Lagu, album, artis, playlist, riwayat'
       : 'Songs, albums, artists, playlists, history';

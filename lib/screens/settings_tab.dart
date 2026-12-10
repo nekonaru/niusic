@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '25.0.0';
-  static const String buildNumber = '59';
+  static const String version = '26.0.0';
+  static const String buildNumber = '60';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,6 +43,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? strings.scanPermissionNeeded
                 : strings.scanUnavailable);
     });
+  }
+
+  Future<void> _storageLimitDialog() async {
+    final controller = TextEditingController(text: '${state.storageCapMb}');
+    final value = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.storageLimit),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'MB',
+            helperText: strings.storageLimitDesc,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, int.tryParse(controller.text.trim())),
+            child: Text(strings.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value != null) {
+      await state.setStorageCap(value);
+    }
   }
 
   Future<void> _saveEqPresetDialog() async {
@@ -843,6 +876,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       '${strings.cacheSize}: ${mb.toStringAsFixed(1)} MB',
                     ),
                   );
+                },
+              ),
+              if (state.isDownloading) ...[
+                _divider(),
+                ListTile(
+                  leading: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      value: state.downloadTotal > 0
+                          ? state.downloadReceived / state.downloadTotal
+                          : null,
+                    ),
+                  ),
+                  title: Text(state.downloadingTitle ?? ''),
+                  subtitle: state.downloadTotal > 0
+                      ? Text(
+                          '${(state.downloadReceived / 1048576).toStringAsFixed(1)}'
+                          ' / ${(state.downloadTotal / 1048576).toStringAsFixed(1)} MB',
+                        )
+                      : null,
+                ),
+              ],
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.straighten,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.storageLimit),
+                subtitle: Text(strings.storageLimitDesc),
+                trailing: Text(
+                  state.storageCapMb == 0
+                      ? strings.unlimited
+                      : '${state.storageCapMb} MB',
+                ),
+                onTap: _storageLimitDialog,
+              ),
+              _divider(),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.favorite_outline,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.autoDownloadFavorites),
+                subtitle: Text(strings.autoDownloadFavoritesDesc),
+                value: state.autoDownloadFavorites,
+                onChanged: (value) => state.setAutoDownloadFavorites(value),
+              ),
+              _divider(),
+              ListTile(
+                leading: Icon(
+                  Icons.ios_share,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.exportDownloads),
+                onTap: () async {
+                  String? directory;
+                  if (!Platform.isAndroid) {
+                    directory = await FilePicker.getDirectoryPath();
+                    if (directory == null) return;
+                  }
+                  final count = await state.exportDownloads(
+                    directory: directory,
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(strings.exportedCount(count))),
+                    );
+                  }
                 },
               ),
               _divider(),

@@ -90,6 +90,8 @@ const String _keyGapless = 'gapless_enabled';
 const String _keyTrackStats = 'track_stats_v1';
 const String _keyLastPlayed = 'last_played_v1';
 const String _keySearchHistory = 'search_history_v1';
+const String _keyStorageCap = 'storage_cap_mb';
+const String _keyAutoDownloadFav = 'auto_download_favorites';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
 const String _keyQueuePresets = 'queue_presets_v1';
@@ -618,6 +620,8 @@ class AppState extends ChangeNotifier {
     skipSilence = prefs.getBool(_keySkipSilence) ?? false;
     pitch = prefs.getDouble(_keyPitch) ?? 1;
     cacheOnlineAudio = prefs.getBool(_keyCacheOnline) ?? true;
+    storageCapMb = prefs.getInt(_keyStorageCap) ?? 0;
+    autoDownloadFavorites = prefs.getBool(_keyAutoDownloadFav) ?? false;
     immersivePlayer = prefs.getBool(_keyImmersive) ?? false;
     libraryGrid = prefs.getBool(_keyLibraryGrid) ?? false;
     skipIntroSeconds = prefs.getInt(_keySkipIntro) ?? 0;
@@ -1995,6 +1999,29 @@ class AppState extends ChangeNotifier {
 
   bool isFavoriteId(String id) => favoritesPlaylist?.contains(id) ?? false;
 
+  /// When enabled, favoriting an online track downloads it for offline use.
+  bool autoDownloadFavorites = false;
+
+  Future<void> setAutoDownloadFavorites(bool value) async {
+    autoDownloadFavorites = value;
+    final prefs = await _getPrefs();
+    await prefs.setBool(_keyAutoDownloadFav, value);
+    if (value) {
+      await enqueueDownloads(favoriteTracks());
+    }
+    notifyListeners();
+  }
+
+  /// Tracks in the Favorites playlist, resolved against the library.
+  List<Track> favoriteTracks() {
+    final playlist = favoritesPlaylist;
+    if (playlist == null) {
+      return <Track>[];
+    }
+    final byId = <String, Track>{for (final track in library) track.id: track};
+    return playlist.trackIds.map((id) => byId[id]).whereType<Track>().toList();
+  }
+
   /// Toggles Favorites for the track that is playing. Used by the media
   /// notification action.
   Future<void> toggleFavoriteCurrent() async {
@@ -2014,6 +2041,12 @@ class AppState extends ChangeNotifier {
       favorite.removeId(track.id);
     } else {
       favorite.add(track);
+      if (autoDownloadFavorites &&
+          track.videoId != null &&
+          !track.isDownloaded &&
+          !track.videoId!.startsWith('radio:')) {
+        unawaited(enqueueDownloads(<Track>[track]));
+      }
     }
     await _savePlaylists();
     notifyListeners();
@@ -2382,6 +2415,163 @@ class AppState extends ChangeNotifier {
     _downloadBytesFuture = null;
   }
 
+  // ---- Download queue -------------------------------------------------
+
+  /// Id of the track being downloaded right now, if any.
+  String? downloadingId;
+
+  /// Title shown next to the progress bar.
+  String? downloadingTitle;
+
+  /// Bytes received and expected for the active download.
+  int downloadReceived = 0;
+  int downloadTotal = 0;
+
+  bool get isDownloading => downloadingId != null;
+
+  final List<String> _downloadQueue = <String>[];
+  bool _downloadWorker = false;
+  DateTime _lastDownloadNotify = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Adds tracks to the download queue and starts the worker. Radio streams,
+  /// already downloaded tracks, and duplicates are ignored.
+  Future<void> enqueueDownloads(List<Track> tracks) async {
+    for (final track in tracks) {
+      final videoId = track.videoId;
+      if (track.isDownloaded ||
+          videoId == null ||
+          videoId.startsWith('radio:')) {
+        continue;
+      }
+      if (downloadingId == track.id || _downloadQueue.contains(track.id)) {
+        continue;
+      }
+      _downloadQueue.add(track.id);
+    }
+    await _runDownloadQueue();
+  }
+
+  Future<void> _runDownloadQueue() async {
+    if (_downloadWorker) {
+      return;
+    }
+    _downloadWorker = true;
+    try {
+      while (_downloadQueue.isNotEmpty) {
+        final id = _downloadQueue.removeAt(0);
+        final index = library.indexWhere((track) => track.id == id);
+        if (index < 0) {
+          continue;
+        }
+        await _downloadTrack(library[index]);
+      }
+    } finally {
+      _downloadWorker = false;
+      downloadingId = null;
+      downloadingTitle = null;
+      downloadReceived = 0;
+      downloadTotal = 0;
+      notifyListeners();
+    }
+  }
+
+  void _notifyDownloadProgress(int received, int total) {
+    downloadReceived = received;
+    downloadTotal = total;
+    final now = DateTime.now();
+    if (now.difference(_lastDownloadNotify).inMilliseconds < 400 &&
+        (total <= 0 || received < total)) {
+      return;
+    }
+    _lastDownloadNotify = now;
+    notifyListeners();
+  }
+
+  /// Downloads one library track. Returns true on success.
+  Future<bool> _downloadTrack(Track track) async {
+    final videoId = track.videoId;
+    if (videoId == null) {
+      return false;
+    }
+    downloadingId = track.id;
+    downloadingTitle = track.title;
+    downloadReceived = 0;
+    downloadTotal = 0;
+    notifyListeners();
+    try {
+      final url = await streamService.resolveAudioUrl(videoId);
+      final path = await downloadService.downloadTo(
+        url,
+        videoId,
+        onProgress: _notifyDownloadProgress,
+      );
+      final li = library.indexWhere((t) => t.id == track.id);
+      if (li >= 0) {
+        library[li] = library[li].copyWithDownload(path);
+      }
+      for (var i = 0; i < queue.length; i++) {
+        if (queue[i].id == track.id) {
+          queue[i] = queue[i].copyWithDownload(path);
+        }
+      }
+      _invalidateStorage();
+      await _saveLibrary();
+      await _enforceStorageCap();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('download failed for ${track.id}: $e');
+      return false;
+    } finally {
+      downloadingId = null;
+      downloadingTitle = null;
+    }
+  }
+
+  // ---- Storage cap -----------------------------------------------------
+
+  /// Maximum download size in MB. Zero means unlimited.
+  int storageCapMb = 0;
+
+  Future<void> setStorageCap(int mb) async {
+    storageCapMb = mb < 0 ? 0 : mb;
+    final prefs = await _getPrefs();
+    await prefs.setInt(_keyStorageCap, storageCapMb);
+    await _enforceStorageCap();
+    notifyListeners();
+  }
+
+  /// Deletes the least recently played downloads until the cap is met.
+  /// The track that is playing right now is never deleted.
+  Future<int> _enforceStorageCap() async {
+    if (storageCapMb <= 0) {
+      return 0;
+    }
+    var total = await totalDownloadBytes();
+    final cap = storageCapMb * 1024 * 1024;
+    if (total <= cap) {
+      return 0;
+    }
+    final playingId = current?.id;
+    final candidates =
+        downloadedTracks().where((track) => track.id != playingId).toList()
+          ..sort(
+            (a, b) =>
+                (lastPlayedAt[a.id] ?? 0).compareTo(lastPlayedAt[b.id] ?? 0),
+          );
+    var removed = 0;
+    for (final track in candidates) {
+      if (total <= cap) {
+        break;
+      }
+      final size = await downloadService.sizeOf(track.downloadPath);
+      await deleteDownload(track);
+      total -= size;
+      removed++;
+    }
+    return removed;
+  }
+
   /// Total bytes used by downloaded audio and cached waveforms.
   Future<int> storageBytes() async {
     var total = 0;
@@ -2577,44 +2767,63 @@ class AppState extends ChangeNotifier {
   }
 
   /// Downloads the current online track to disk. Radio streams are skipped.
-  Future<void> downloadCurrent({
-    void Function(int received, int total)? onProgress,
-  }) async {
+  Future<void> downloadCurrent() async {
     final track = current;
-    if (track == null || track.videoId == null || track.isDownloaded) {
+    if (track == null) {
       return;
     }
-    if (track.videoId!.startsWith('radio:')) {
-      return;
+    await enqueueDownloads(<Track>[track]);
+  }
+
+  /// Shares every downloaded file, or copies them into [directory] when it is
+  /// given. Returns how many files were handled.
+  Future<int> exportDownloads({String? directory}) async {
+    final paths = downloadedTracks()
+        .map((track) => track.downloadPath)
+        .whereType<String>()
+        .where((path) => File(path).existsSync())
+        .toList();
+    if (paths.isEmpty) {
+      return 0;
     }
-    final url = await streamService.resolveAudioUrl(track.videoId!);
-    final path = await downloadService.downloadTo(
-      url,
-      track.videoId!,
-      onProgress: onProgress,
-    );
-    final li = library.indexWhere((t) => t.id == track.id);
-    if (li >= 0) {
-      library[li] = library[li].copyWithDownload(path);
+    if (directory == null || directory.isEmpty) {
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: paths.map(XFile.new).toList(),
+            subject: 'Niusic downloads',
+          ),
+        );
+      } catch (_) {
+        // Share sheet not available.
+      }
+      return paths.length;
     }
-    if (queueIndex >= 0 && queueIndex < queue.length) {
-      queue[queueIndex] = queue[queueIndex].copyWithDownload(path);
+    var copied = 0;
+    for (final path in paths) {
+      try {
+        final name = path.split(RegExp(r'[\\/]')).last;
+        await File(path).copy('$directory${Platform.pathSeparator}$name');
+        copied++;
+      } catch (_) {
+        // Skip files that cannot be copied.
+      }
     }
-    _invalidateStorage();
-    await _saveLibrary();
-    notifyListeners();
+    return copied;
   }
 
   Future<void> deleteDownload(Track track) async {
     await downloadService.deleteFile(track.downloadPath);
+    // copyWith treats null as "keep", so clearing needs an explicit flag.
+    var cleared = track.copyWith(clearDownload: true);
     final li = library.indexWhere((t) => t.id == track.id);
     if (li >= 0) {
-      final cleared = library[li].copyWithDownload(null);
+      cleared = library[li].copyWith(clearDownload: true);
       library[li] = cleared;
-      final q = queue.indexWhere((t) => t.id == track.id);
-      if (q >= 0) {
-        queue[q] = cleared;
-      }
+    }
+    final q = queue.indexWhere((t) => t.id == track.id);
+    if (q >= 0) {
+      queue[q] = cleared;
     }
     _invalidateStorage();
     await _saveLibrary();

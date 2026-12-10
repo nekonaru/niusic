@@ -1,5 +1,21 @@
 # Changelog
 
+## v26.0.0
+
+Downloads and offline.
+
+### New features
+
+- **Download album or playlist.** Download every track of a collection or playlist in one tap from their screens.
+- **Download queue.** Downloads run one at a time with live progress on Home and in Settings. One failure does not stop the next track.
+- **Auto-download favorites.** An optional setting that downloads online tracks when they are added to Favorites.
+- **Storage limit.** A configurable cap that evicts the least recently played downloads when it is exceeded.
+- **Export downloads.** Share downloaded files, or copy them to a folder on desktop.
+
+### Bug fixes
+
+- **Deleting a download.** A deleted download kept its downloaded state because the model could not clear a value. It is now removed from the library and the queue correctly.
+
 ## v25.0.0
 
 Online discovery.
