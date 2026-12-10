@@ -1,5 +1,16 @@
 # Changelog
 
+## v28.0.0
+
+Experience and accessibility.
+
+### New features
+
+- **Customizable Home.** Show or hide each Home section (daily mix, continue listening, recently added, chart, most played, recently played, downloads) from Settings.
+- **High contrast theme.** An accessibility switch that builds the color scheme at maximum contrast.
+- **Smarter onboarding.** The last onboarding page offers the Android music access prompt right away.
+- **Better control labels.** Remaining icon buttons now have tooltips for screen readers.
+
 ## v27.0.0
 
 Deeper system integration.

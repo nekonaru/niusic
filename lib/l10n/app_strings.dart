@@ -460,6 +460,17 @@ class AppStrings {
   String get continueListening =>
       isId ? 'Lanjutkan mendengar' : 'Continue listening';
   String get reduceMotion => isId ? 'Kurangi animasi' : 'Reduce motion';
+  String get highContrast => isId ? 'Kontras tinggi' : 'High contrast';
+  String get highContrastDesc => isId
+      ? 'Warna lebih tegas untuk keterbacaan.'
+      : 'Stronger colors for readability.';
+  String get homeLayout => isId ? 'Atur beranda' : 'Customize Home';
+  String get homeLayoutDesc =>
+      isId ? 'Tampilkan atau sembunyikan bagian.' : 'Show or hide sections.';
+  String get close => isId ? 'Tutup' : 'Close';
+  String get copy => isId ? 'Salin' : 'Copy';
+  String get onboardingAccess =>
+      isId ? 'Izinkan akses musik' : 'Allow music access';
 
   String get dailyMix => isId ? 'Campuran harian' : 'Daily mix';
   String get mood => isId ? 'Suasana' : 'Mood';

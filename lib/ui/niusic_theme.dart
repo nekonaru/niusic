@@ -8,10 +8,17 @@ ThemeData niusicTheme(
   Brightness brightness, {
   Color seed = NiColors.secondary,
   ColorScheme? dynamicScheme,
+  bool highContrast = false,
 }) {
-  final scheme =
-      dynamicScheme ??
-      ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+  // A dynamic (wallpaper) scheme has no contrast level, so high contrast
+  // falls back to the seeded scheme with the maximum contrast level.
+  final scheme = dynamicScheme != null && !highContrast
+      ? dynamicScheme
+      : ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: brightness,
+          contrastLevel: highContrast ? 1.0 : 0.0,
+        );
 
   final base = ThemeData(
     useMaterial3: true,

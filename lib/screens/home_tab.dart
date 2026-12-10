@@ -147,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     IconButton(
                       iconSize: 44,
+                      tooltip: state.isPlaying ? strings.pause : strings.play,
                       icon: Icon(
                         state.isPlaying
                             ? Icons.pause_circle_filled
@@ -228,7 +229,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (state.dailyMix().isNotEmpty) ...[
+        if (state.homeSectionVisible('dailyMix') &&
+            state.dailyMix().isNotEmpty) ...[
           Card(
             clipBehavior: Clip.antiAlias,
             child: ListTile(
@@ -251,7 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (continueTracks.isNotEmpty) ...[
+        if (state.homeSectionVisible('continueListening') &&
+            continueTracks.isNotEmpty) ...[
           _sectionTitle(strings.continueListening, Icons.play_arrow),
           const SizedBox(height: 12),
           SizedBox(
@@ -320,7 +323,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (recentlyAdded.isNotEmpty) ...[
+        if (state.homeSectionVisible('recentlyAdded') &&
+            recentlyAdded.isNotEmpty) ...[
           _sectionTitle(strings.recentlyAddedSection, Icons.new_releases),
           const SizedBox(height: 12),
           SizedBox(
@@ -385,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (chart.isNotEmpty) ...[
+        if (state.homeSectionVisible('chart') && chart.isNotEmpty) ...[
           _sectionTitle(strings.topToday, Icons.show_chart),
           const SizedBox(height: 12),
           SizedBox(
@@ -454,7 +458,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (recent.isNotEmpty) ...[
+        if (state.homeSectionVisible('recent') && recent.isNotEmpty) ...[
           Row(
             children: [
               Expanded(child: _sectionTitle(strings.recent, Icons.history)),
@@ -523,7 +527,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        if (topPlayed.isNotEmpty) ...[
+        if (state.homeSectionVisible('mostPlayed') && topPlayed.isNotEmpty) ...[
           _sectionTitle(strings.mostPlayed, Icons.trending_up),
           const SizedBox(height: 12),
           Card(
@@ -566,72 +570,74 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        _sectionTitle(strings.downloads, Icons.download),
-        const SizedBox(height: 12),
-        if (state.isDownloading) ...[
-          Card(
-            child: ListTile(
-              leading: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  value: state.downloadTotal > 0
-                      ? state.downloadReceived / state.downloadTotal
-                      : null,
+        if (state.homeSectionVisible('downloads')) ...[
+          _sectionTitle(strings.downloads, Icons.download),
+          const SizedBox(height: 12),
+          if (state.isDownloading) ...[
+            Card(
+              child: ListTile(
+                leading: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    value: state.downloadTotal > 0
+                        ? state.downloadReceived / state.downloadTotal
+                        : null,
+                  ),
                 ),
-              ),
-              title: Text(
-                state.downloadingTitle ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(strings.downloading),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (downloads.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                strings.noDownloads,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                title: Text(
+                  state.downloadingTitle ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                subtitle: Text(strings.downloading),
               ),
             ),
-          )
-        else
-          Card(
-            child: Column(
-              children: downloads.map((track) {
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Icon(
-                      Icons.download_done,
-                      color: theme.colorScheme.onPrimaryContainer,
+            const SizedBox(height: 8),
+          ],
+          if (downloads.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  strings.noDownloads,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else
+            Card(
+              child: Column(
+                children: downloads.map((track) {
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        Icons.download_done,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
                     ),
-                  ),
-                  title: Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(strings.downloaded),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: strings.deleteDownload,
-                    onPressed: () => state.deleteDownload(track),
-                  ),
-                  onTap: () => widget.onOpenNowPlaying(),
-                );
-              }).toList(),
+                    title: Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(strings.downloaded),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: strings.deleteDownload,
+                      onPressed: () => state.deleteDownload(track),
+                    ),
+                    onTap: () => widget.onOpenNowPlaying(),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
+        ],
       ],
     );
   }

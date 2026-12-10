@@ -175,6 +175,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               subtitle: Text(strings.homepage),
               trailing: IconButton(
                 icon: const Icon(Icons.copy),
+                tooltip: strings.copy,
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: station.homepage!));
                   ScaffoldMessenger.of(context)

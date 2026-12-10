@@ -8,12 +8,16 @@ class OnboardingScreen extends StatefulWidget {
     required this.strings,
     required this.onDone,
     this.reduceMotion = false,
+    this.onRequestAccess,
     super.key,
   });
 
   final AppStrings strings;
   final VoidCallback onDone;
   final bool reduceMotion;
+
+  /// Shown on the last page when the platform needs a media permission.
+  final VoidCallback? onRequestAccess;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -123,6 +127,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
               ],
             ),
+            if (_page == 2 && widget.onRequestAccess != null)
+              TextButton.icon(
+                onPressed: widget.onRequestAccess,
+                icon: const Icon(Icons.library_music),
+                label: Text(strings.onboardingAccess),
+              ),
             Padding(
               padding: const EdgeInsets.all(NiSpace.xxl),
               child: FilledButton(

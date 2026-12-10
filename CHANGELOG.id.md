@@ -1,5 +1,16 @@
 # Changelog
 
+## v28.0.0
+
+Pengalaman dan aksesibilitas.
+
+### Fitur baru
+
+- **Home bisa diatur.** Tampilkan atau sembunyikan tiap bagian Home (campuran harian, lanjut dengar, baru ditambahkan, chart, paling sering, baru diputar, unduhan) dari Pengaturan.
+- **Tema kontras tinggi.** Sakelar aksesibilitas yang membangun skema warna pada kontras maksimum.
+- **Onboarding lebih pintar.** Halaman terakhir onboarding menawarkan permintaan akses musik Android langsung.
+- **Label kontrol lebih baik.** Ikon tombol yang tersisa kini punya tooltip untuk pembaca layar.
+
 ## v27.0.0
 
 Integrasi sistem lebih dalam.

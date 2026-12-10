@@ -268,6 +268,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
+              tooltip: strings.favorites,
               icon: Icon(
                 widget.state.isFavoriteStation(station.stationUuid)
                     ? Icons.favorite
@@ -276,7 +277,6 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
                     ? theme.colorScheme.error
                     : null,
               ),
-              tooltip: strings.favorites,
               onPressed: () => widget.state.toggleFavoriteStation(station),
             ),
             IconButton(

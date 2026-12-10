@@ -96,6 +96,7 @@ class QueueScreen extends StatelessWidget {
           subtitle: Text(track.subtitle ?? ''),
           trailing: IconButton(
             icon: const Icon(Icons.remove_circle_outline),
+            tooltip: strings.delete,
             onPressed: () {
               state.removeQueueItem(index);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -189,6 +190,7 @@ class QueueScreen extends StatelessWidget {
                 onTap: () => Navigator.pop(context, index),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline),
+                  tooltip: strings.delete,
                   onPressed: () {
                     state.deleteQueuePreset(index);
                     Navigator.pop(context);

@@ -91,6 +91,8 @@ const String _keyTrackStats = 'track_stats_v1';
 const String _keyLastPlayed = 'last_played_v1';
 const String _keySearchHistory = 'search_history_v1';
 const String _keyStorageCap = 'storage_cap_mb';
+const String _keyHighContrast = 'high_contrast';
+const String _keyHiddenHome = 'home_hidden_sections';
 const String _keyAutoDownloadFav = 'auto_download_favorites';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
@@ -332,6 +334,45 @@ class AppState extends ChangeNotifier {
   final List<QueuePreset> queuePresets = <QueuePreset>[];
   double textScale = 1;
   bool reduceMotion = false;
+  bool highContrast = false;
+
+  /// Home sections the user hid. Keys are stable across languages.
+  final Set<String> hiddenHomeSections = <String>{};
+
+  /// Every section that can be shown or hidden on Home.
+  static const List<String> homeSections = <String>[
+    'dailyMix',
+    'continueListening',
+    'recentlyAdded',
+    'chart',
+    'mostPlayed',
+    'recent',
+    'downloads',
+  ];
+
+  bool homeSectionVisible(String key) => !hiddenHomeSections.contains(key);
+
+  Future<void> setHomeSectionVisible(String key, bool visible) async {
+    if (visible) {
+      hiddenHomeSections.remove(key);
+    } else {
+      hiddenHomeSections.add(key);
+    }
+    final prefs = await _getPrefs();
+    await prefs.setString(
+      _keyHiddenHome,
+      jsonEncode(hiddenHomeSections.toList()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> setHighContrast(bool value) async {
+    highContrast = value;
+    final prefs = await _getPrefs();
+    await prefs.setBool(_keyHighContrast, value);
+    notifyListeners();
+  }
+
   // Gapless uses ConcatenatingAudioSource and changes auto-advance semantics.
   // It is opt-in until it can be verified on a real device.
   bool gaplessEnabled = false;
@@ -658,6 +699,17 @@ class AppState extends ChangeNotifier {
     sleepUntilEnd = prefs.getBool(_keySleepUntilEnd) ?? false;
     textScale = prefs.getDouble(_keyTextScale) ?? 1;
     reduceMotion = prefs.getBool(_keyReduceMotion) ?? false;
+    highContrast = prefs.getBool(_keyHighContrast) ?? false;
+    final hiddenHomeRaw = prefs.getString(_keyHiddenHome);
+    if (hiddenHomeRaw != null) {
+      try {
+        hiddenHomeSections
+          ..clear()
+          ..addAll((jsonDecode(hiddenHomeRaw) as List).whereType<String>());
+      } catch (_) {
+        hiddenHomeSections.clear();
+      }
+    }
     onboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
     carMode = prefs.getBool(_keyCarMode) ?? false;
     shuffle = prefs.getBool(_keyShuffle) ?? false;
@@ -2188,6 +2240,7 @@ class AppState extends ChangeNotifier {
         'sleepUntilEnd': sleepUntilEnd,
         'focusMode': focusMode,
         'reduceMotion': reduceMotion,
+        'highContrast': highContrast,
         'carMode': carMode,
         'shuffle': shuffle,
         'cacheOnlineAudio': cacheOnlineAudio,
@@ -2352,6 +2405,9 @@ class AppState extends ChangeNotifier {
         await setSkipOutro(
           (restoredSettings['skipOutroSeconds'] as num).toInt(),
         );
+      }
+      if (restoredSettings['highContrast'] is bool) {
+        await setHighContrast(restoredSettings['highContrast'] as bool);
       }
     }
     notifyListeners();

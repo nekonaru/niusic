@@ -347,6 +347,9 @@ class _NiusicAppState extends State<NiusicApp> {
         home: OnboardingScreen(
           strings: strings,
           reduceMotion: state.reduceMotion,
+          onRequestAccess: Platform.isAndroid
+              ? () => state.rescanDeviceMusic()
+              : null,
           onDone: () => state.completeOnboarding(),
         ),
       );
@@ -382,11 +385,13 @@ class _NiusicAppState extends State<NiusicApp> {
         Brightness.light,
         seed: seed,
         dynamicScheme: state.accent == 'system' ? lightDynamic : null,
+        highContrast: state.highContrast,
       ),
       darkTheme: niusicTheme(
         Brightness.dark,
         seed: seed,
         dynamicScheme: state.accent == 'system' ? darkDynamic : null,
+        highContrast: state.highContrast,
       ),
       themeMode: _themeMode,
       builder: (context, child) {

@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '27.0.0';
-  static const String buildNumber = '61';
+  static const String version = '28.0.0';
+  static const String buildNumber = '62';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,6 +43,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? strings.scanPermissionNeeded
                 : strings.scanUnavailable);
     });
+  }
+
+  String _homeSectionLabel(String key) {
+    return switch (key) {
+      'dailyMix' => strings.dailyMix,
+      'continueListening' => strings.continueListening,
+      'recentlyAdded' => strings.recentlyAddedSection,
+      'chart' => strings.topToday,
+      'mostPlayed' => strings.mostPlayed,
+      'recent' => strings.recent,
+      'downloads' => strings.downloads,
+      _ => key,
+    };
+  }
+
+  Future<void> _homeLayoutDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text(strings.homeLayout),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final key in AppState.homeSections)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_homeSectionLabel(key)),
+                    value: state.homeSectionVisible(key),
+                    onChanged: (value) async {
+                      await state.setHomeSectionVisible(key, value);
+                      setLocal(() {});
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(strings.close),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _storageLimitDialog() async {
@@ -345,10 +392,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _divider(),
               SwitchListTile(
+                secondary: const Icon(Icons.contrast),
+                title: Text(strings.highContrast),
+                subtitle: Text(strings.highContrastDesc),
+                value: state.highContrast,
+                onChanged: state.setHighContrast,
+              ),
+              _divider(),
+              SwitchListTile(
                 secondary: const Icon(Icons.motion_photos_off),
                 title: Text(strings.reduceMotion),
                 value: state.reduceMotion,
                 onChanged: state.setReduceMotion,
+              ),
+              _divider(),
+              ListTile(
+                leading: const Icon(Icons.dashboard_customize_outlined),
+                title: Text(strings.homeLayout),
+                subtitle: Text(strings.homeLayoutDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _homeLayoutDialog,
               ),
               _divider(),
               SwitchListTile(
