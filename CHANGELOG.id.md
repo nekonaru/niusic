@@ -1,5 +1,20 @@
 # Changelog
 
+## v27.0.0
+
+Integrasi sistem lebih dalam.
+
+### Fitur baru
+
+- **Drag and drop di desktop.** Jatuhkan file audio ke jendela untuk menambah dan memutarnya, dengan petunjuk visual saat menyeret.
+- **Terima share audio.** Aplikasi menerima audio yang dibagikan dari aplikasi lain lewat ACTION_SEND, bukan hanya file dari file manager.
+- **Tile Quick Settings.** Tile Niusic di Quick Settings Android membuka aplikasi.
+- **Sampul di widget.** Widget beranda menampilkan sampul album lagu aktif, bukan ikon launcher.
+
+### Catatan
+
+- **Ingat ukuran jendela dan mode tray** ditunda. Keduanya butuh plugin jendela desktop yang tidak bisa diverifikasi di mesin ini.
+
 ## v26.0.0
 
 Unduhan dan offline.

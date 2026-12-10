@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-12-10. Comparison: Niusic v26.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-12-10. Comparison: Niusic v27.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -22,7 +22,7 @@ Date: 2026-12-10. Comparison: Niusic v26.0.0 against Auralys (Android Kotlin/Met
 - **Platform polish.** RTL safe layout, accessibility semantics on key controls, responsive two-pane now playing.
 - **Platform entry points.** Windows "Open with" and exe-drop file arguments, desktop media keys, Android Auto media declaration, waveform slider semantics.
 - **Native polish.** Audio session as a music app with unplug pause, favorite notification action, monochrome notification icon, local MediaStore artwork in the notification and player, queue-end stop, native previous behavior.
-- **Downloads and offline.** Download album or playlist, sequential download queue with progress, auto-download favorites, storage cap with eviction, export downloads.\n- **Online discovery.** Artist page, related tracks sheet, search history, Invidious fallback, station details, lyrics fallback.\n- **Player and queue mastery.** Queue tabs with undo, lyrics offset, lyrics editing, lyrics sharing, custom EQ presets, absolute EQ curves.\n- **Library power tools.** Global search, folder browser, M3U import and export, extended tag editor with genre, album artist, year and track number, rule based smart playlists, recently added shelf.
+- **Deeper system integration.** Desktop drag and drop, audio share receive, Quick Settings tile, widget artwork.\n- **Downloads and offline.** Download album or playlist, sequential download queue with progress, auto-download favorites, storage cap with eviction, export downloads.\n- **Online discovery.** Artist page, related tracks sheet, search history, Invidious fallback, station details, lyrics fallback.\n- **Player and queue mastery.** Queue tabs with undo, lyrics offset, lyrics editing, lyrics sharing, custom EQ presets, absolute EQ curves.\n- **Library power tools.** Global search, folder browser, M3U import and export, extended tag editor with genre, album artist, year and track number, rule based smart playlists, recently added shelf.
 
 ## Deferred, needs device or platform work
 
@@ -30,7 +30,7 @@ Date: 2026-12-10. Comparison: Niusic v26.0.0 against Auralys (Android Kotlin/Met
 - **Crossfade.** Requires a second player and volume transition. Deferred because it touches the stable queue core.
 - **Android Auto browse tree and second home widget.** Need separate platform work and device testing. Deferred.
 - **Custom media notification actions and artwork-derived notification themes.** The audio_service custom action API and dynamic palette extraction need more verification. Deferred.
-- **Windows file association via MSIX and Windows drag and drop.** Opening files through arguments works. Automatic association needs MSIX packaging, and drag and drop needs a desktop plugin that could not be built locally (the machine lacks Developer Mode for plugin symlinks). Both wait for a machine that can verify them.
+- **Windows file association via MSIX and window memory.** Opening files through arguments works. Automatic association needs MSIX packaging, and drag and drop needs a desktop plugin that could not be built locally (the machine lacks Developer Mode for plugin symlinks). Both wait for a machine that can verify them.
 - **Golden image tests.** Need baseline images captured on target devices. Deferred until CI can render them deterministically.
 
 ## Open, needs account access

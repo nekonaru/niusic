@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.view.KeyEvent
 import android.widget.RemoteViews
@@ -22,11 +25,19 @@ class NiusicWidgetProvider : AppWidgetProvider() {
         val title = prefs.getString("flutter.widget_title", null) ?: "Niusic"
         val artist = prefs.getString("flutter.widget_artist", null) ?: "Tap to open"
         val playing = prefs.getString("flutter.widget_playing", "false") == "true"
+        val albumId = prefs.getString("flutter.widget_album", null)?.toLongOrNull() ?: 0L
+        val targetPx = (84 * context.resources.displayMetrics.density).toInt()
+        val art = if (albumId > 0) loadAlbumArt(context, albumId, targetPx) else null
 
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_niusic)
             views.setTextViewText(R.id.widget_title, title)
             views.setTextViewText(R.id.widget_artist, artist)
+            if (art != null) {
+                views.setImageViewBitmap(R.id.widget_album, art)
+            } else {
+                views.setImageViewResource(R.id.widget_album, R.mipmap.ic_launcher)
+            }
             views.setImageViewResource(
                 R.id.widget_button_play,
                 if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
@@ -59,6 +70,30 @@ class NiusicWidgetProvider : AppWidgetProvider() {
             )
 
             appWidgetManager.updateAppWidget(id, views)
+        }
+    }
+
+    /** Decodes MediaStore artwork downscaled to the widget size. */
+    private fun loadAlbumArt(context: Context, albumId: Long, targetPx: Int): Bitmap? {
+        return try {
+            val uri = Uri.parse("content://media/external/audio/albumart/$albumId")
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            }
+            if (bounds.outWidth <= 0) {
+                return null
+            }
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= targetPx) {
+                sample *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## v27.0.0
+
+Deeper system integration.
+
+### New features
+
+- **Drag and drop on desktop.** Drop audio files onto the window to add and play them, with a visual hint while dragging.
+- **Receive shared audio.** The app accepts audio shared from other apps through ACTION_SEND, not only files opened from a file manager.
+- **Quick Settings tile.** A Niusic tile in Android Quick Settings opens the app.
+- **Widget artwork.** The home screen widget shows the album art of the current track instead of the launcher icon.
+
+### Notes
+
+- **Window size memory and tray mode** are deferred. They need desktop window plugin work that cannot be verified on this machine.
+
 ## v26.0.0
 
 Downloads and offline.

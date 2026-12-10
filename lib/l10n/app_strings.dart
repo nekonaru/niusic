@@ -27,6 +27,9 @@ class AppStrings {
   String get downloading => isId ? 'Mengunduh...' : 'Downloading...';
   String get downloadDone => isId ? 'Unduhan selesai.' : 'Download complete.';
   String get downloaded => isId ? 'Terunduh' : 'Downloaded';
+  String get dropToAdd => isId
+      ? 'Lepaskan file audio untuk menambahkannya'
+      : 'Drop audio files to add them';
   String get deleteDownload => isId ? 'Hapus unduhan' : 'Delete download';
   String get noDownloads => isId
       ? 'Belum ada unduhan. Unduh lagu dari tab Streaming.'

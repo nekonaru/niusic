@@ -274,6 +274,7 @@ class AppState extends ChangeNotifier {
   String? _widgetTitle;
   String? _widgetArtist;
   String? _widgetPlaying;
+  String? _widgetAlbum;
   final List<Track> library = <Track>[];
   final List<Playlist> playlists = <Playlist>[];
   final List<String> historyIds = <String>[];
@@ -432,9 +433,11 @@ class AppState extends ChangeNotifier {
     final title = cur?.title;
     final artist = cur?.subtitle;
     final playing = isPlaying.toString();
+    final albumId = cur?.albumId?.toString();
     if (title == _widgetTitle &&
         artist == _widgetArtist &&
-        playing == _widgetPlaying) {
+        playing == _widgetPlaying &&
+        albumId == _widgetAlbum) {
       return;
     }
     try {
@@ -442,9 +445,11 @@ class AppState extends ChangeNotifier {
       await prefs.setString('widget_title', title ?? 'Niusic');
       await prefs.setString('widget_artist', artist ?? 'Tap to open');
       await prefs.setString('widget_playing', playing);
+      await prefs.setString('widget_album', albumId ?? '');
       _widgetTitle = title;
       _widgetArtist = artist;
       _widgetPlaying = playing;
+      _widgetAlbum = albumId;
       await _widgetChannel.invokeMethod<void>('update');
     } catch (_) {
       // Widget channel is only available on Android.
@@ -3908,6 +3913,7 @@ class AppState extends ChangeNotifier {
     _widgetTitle = null;
     _widgetArtist = null;
     _widgetPlaying = null;
+    _widgetAlbum = null;
     _volumeTimer?.cancel();
     _equalizerTimer?.cancel();
     sleepDeadline = null;

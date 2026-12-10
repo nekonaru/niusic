@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -482,11 +485,94 @@ class _NiusicAppState extends State<NiusicApp> {
                     onInvoke: (_) => state.adjustVolume(-0.05),
                   ),
                 },
-                child: scaffold,
+                child: _DropFiles(
+                  hint: strings.dropToAdd,
+                  onFiles: state.openExternalFiles,
+                  child: scaffold,
+                ),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Accepts audio files dragged from the desktop file manager.
+class _DropFiles extends StatefulWidget {
+  const _DropFiles({
+    required this.onFiles,
+    required this.hint,
+    required this.child,
+  });
+
+  final Future<void> Function(List<String> paths) onFiles;
+  final String hint;
+  final Widget child;
+
+  @override
+  State<_DropFiles> createState() => _DropFilesState();
+}
+
+class _DropFilesState extends State<_DropFiles> {
+  bool _hovering = false;
+
+  bool get _supported =>
+      !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_supported) {
+      return widget.child;
+    }
+    return DropTarget(
+      onDragEntered: (_) => setState(() => _hovering = true),
+      onDragExited: (_) => setState(() => _hovering = false),
+      onDragDone: (details) {
+        setState(() => _hovering = false);
+        final paths = details.files
+            .map((file) => file.path)
+            .where((path) => path.isNotEmpty)
+            .toList();
+        if (paths.isNotEmpty) {
+          unawaited(widget.onFiles(paths));
+        }
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: widget.child),
+          if (_hovering)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.file_download_outlined,
+                          size: 64,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          widget.hint,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

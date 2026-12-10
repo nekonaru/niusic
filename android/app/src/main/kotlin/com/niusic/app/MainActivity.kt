@@ -50,9 +50,23 @@ class MainActivity : AudioServiceActivity() {
         handleIncomingAudio(intent)
     }
 
+    /** Audio URI from a VIEW (file manager) or SEND (share sheet) intent. */
+    private fun incomingUri(incoming: Intent?): Uri? {
+        if (incoming == null) return null
+        return when (incoming.action) {
+            Intent.ACTION_VIEW -> incoming.data
+            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+            else -> null
+        }
+    }
+
     private fun handleIncomingAudio(incoming: Intent?) {
-        if (incoming?.action != Intent.ACTION_VIEW) return
-        val uri = incoming.data ?: return
+        val uri = incomingUri(incoming) ?: return
         ioExecutor.execute {
             try {
                 val dir = File(filesDir, "incoming")
