@@ -1,5 +1,18 @@
 # Changelog
 
+## v25.0.0
+
+Online discovery.
+
+### New features
+
+- **Artist page.** The author of a search result opens a page with the local tracks by that artist and a link to the online channel.
+- **Related tracks sheet.** The radio button in Now Playing shows similar tracks with play and queue actions before anything is added.
+- **Search history.** Recent queries appear as chips on the Stream tab. Reuse them, delete one, or clear all.
+- **Invidious fallback.** When every Piped instance fails, search falls back to Invidious mirrors.
+- **Station details.** A station screen shows country, codec, bitrate, votes, tags, homepage, and similar stations.
+- **Lyrics fallback.** When LRCLIB has no lyrics, lyrics.ovh is tried for plain lyrics.
+
 ## v24.0.0
 
 Bug sweep from a full audit.

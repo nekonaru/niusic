@@ -39,6 +39,8 @@ part 'waveform.dart';
 part 'stats_screens.dart';
 part 'app_shell_bits.dart';
 part 'global_search.dart';
+part 'artist_screen.dart';
+part 'station_detail.dart';
 
 String fmt(Duration d) {
   final m = d.inMinutes;

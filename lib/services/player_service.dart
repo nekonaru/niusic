@@ -89,6 +89,7 @@ const String _keyCustomEqPresets = 'eq_custom_presets_v1';
 const String _keyGapless = 'gapless_enabled';
 const String _keyTrackStats = 'track_stats_v1';
 const String _keyLastPlayed = 'last_played_v1';
+const String _keySearchHistory = 'search_history_v1';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
 const String _keyQueuePresets = 'queue_presets_v1';
@@ -355,6 +356,7 @@ class AppState extends ChangeNotifier {
   final Map<String, int> playCounts = <String, int>{};
   final Map<String, int> trackListenSeconds = <String, int>{};
   final Map<String, int> lastPlayedAt = <String, int>{};
+  final List<String> searchHistory = <String>[];
   bool equalizerEnabled = false;
   List<double> equalizerGains = <double>[];
   bool loudnessEnabled = false;
@@ -856,6 +858,16 @@ class AppState extends ChangeNotifier {
     } else {
       queue = List<Track>.of(library);
       queueVersion++;
+    }
+    final searchRaw = prefs.getString(_keySearchHistory);
+    if (searchRaw != null) {
+      try {
+        searchHistory
+          ..clear()
+          ..addAll((jsonDecode(searchRaw) as List).whereType<String>());
+      } catch (_) {
+        searchHistory.clear();
+      }
     }
     notifyListeners();
     unawaited(_configureAudioSession());
@@ -2666,6 +2678,40 @@ class AppState extends ChangeNotifier {
   Future<void> clearHistory() async {
     historyIds.clear();
     await _saveHistory();
+    notifyListeners();
+  }
+
+  Future<void> _saveSearchHistory() async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_keySearchHistory, jsonEncode(searchHistory));
+  }
+
+  /// Remembers a query for the Stream tab, newest first, at most 12.
+  Future<void> addSearchQuery(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    searchHistory.removeWhere(
+      (item) => item.toLowerCase() == trimmed.toLowerCase(),
+    );
+    searchHistory.insert(0, trimmed);
+    if (searchHistory.length > 12) {
+      searchHistory.length = 12;
+    }
+    await _saveSearchHistory();
+    notifyListeners();
+  }
+
+  Future<void> removeSearchQuery(String query) async {
+    searchHistory.remove(query);
+    await _saveSearchHistory();
+    notifyListeners();
+  }
+
+  Future<void> clearSearchHistory() async {
+    searchHistory.clear();
+    await _saveSearchHistory();
     notifyListeners();
   }
 

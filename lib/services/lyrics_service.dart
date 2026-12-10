@@ -11,30 +11,81 @@ class LyricsService {
   final http.Client _client;
 
   Future<LyricsResult?> fetch(String title, String artist) async {
-    final query = Uri.encodeQueryComponent('$title $artist'.trim());
-    final uri = Uri.parse('https://lrclib.net/api/search?q=$query');
-    final res = await _client
-        .get(
-          uri,
-          headers: <String, String>{'User-Agent': 'Niusic/0.5 (Flutter)'},
-        )
-        .timeout(const Duration(seconds: 15));
-    if (res.statusCode != 200) {
+    final fromLrclib = await _fetchLrclib(title, artist);
+    if (fromLrclib != null) {
+      return fromLrclib;
+    }
+    // LRCLIB has no entry (or is down). Try the plain lyrics fallback.
+    return _fetchLyricsOvh(title, artist);
+  }
+
+  Future<LyricsResult?> _fetchLrclib(String title, String artist) async {
+    try {
+      final query = Uri.encodeQueryComponent('$title $artist'.trim());
+      final uri = Uri.parse('https://lrclib.net/api/search?q=$query');
+      final res = await _client
+          .get(
+            uri,
+            headers: <String, String>{'User-Agent': 'Niusic/0.5 (Flutter)'},
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        return null;
+      }
+      final decoded = jsonDecode(res.body) as List<dynamic>;
+      if (decoded.isEmpty) {
+        return null;
+      }
+      final best = decoded.first as Map<String, dynamic>;
+      final plain = best['plainLyrics'] as String?;
+      final synced = best['syncedLyrics'] as String?;
+      if ((plain == null || plain.trim().isEmpty) &&
+          (synced == null || synced.trim().isEmpty)) {
+        return null;
+      }
+      return LyricsResult(
+        title: best['trackName'] as String? ?? title,
+        artist: best['artistName'] as String? ?? artist,
+        plainLyrics: plain,
+        syncedLyrics: synced,
+      );
+    } catch (_) {
       return null;
     }
-    final decoded = jsonDecode(res.body) as List<dynamic>;
-    if (decoded.isEmpty) {
+  }
+
+  /// Plain lyrics fallback from lyrics.ovh (public, no key).
+  Future<LyricsResult?> _fetchLyricsOvh(String title, String artist) async {
+    if (artist.trim().isEmpty || title.trim().isEmpty) {
       return null;
     }
-    final best = decoded.first as Map<String, dynamic>;
-    final plain = best['plainLyrics'] as String?;
-    final synced = best['syncedLyrics'] as String?;
-    return LyricsResult(
-      title: best['trackName'] as String? ?? title,
-      artist: best['artistName'] as String? ?? artist,
-      plainLyrics: plain,
-      syncedLyrics: synced,
-    );
+    try {
+      final uri = Uri.parse(
+        'https://api.lyrics.ovh/v1/${Uri.encodeComponent(artist)}/'
+        '${Uri.encodeComponent(title)}',
+      );
+      final res = await _client
+          .get(uri, headers: <String, String>{'User-Agent': 'Niusic (Flutter)'})
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        return null;
+      }
+      final decoded = jsonDecode(res.body);
+      final lyrics = decoded is Map<String, dynamic>
+          ? decoded['lyrics'] as String?
+          : null;
+      if (lyrics == null || lyrics.trim().isEmpty) {
+        return null;
+      }
+      return LyricsResult(
+        title: title,
+        artist: artist,
+        plainLyrics: lyrics.trim(),
+        syncedLyrics: null,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Index of the line to highlight at [position], or -1 if none yet.

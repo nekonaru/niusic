@@ -98,11 +98,11 @@ class NowPlayingScreen extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(Icons.radio),
-            tooltip: strings.radio,
-            onPressed: () async {
+            tooltip: strings.relatedTracks,
+            onPressed: () {
               final track = state.current;
               if (track != null) {
-                await state.playRadioFor(track);
+                _showRelated(context, state, strings, track);
               }
             },
           ),
@@ -743,6 +743,187 @@ class _SleepCountdownState extends State<_SleepCountdown> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens a sheet with tracks similar to [track]. Unlike the old silent
+/// "add related" button, the user sees the list before anything is queued.
+void _showRelated(
+  BuildContext context,
+  AppState state,
+  AppStrings strings,
+  Track track,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) =>
+        _RelatedSheet(state: state, strings: strings, track: track),
+  );
+}
+
+class _RelatedSheet extends StatefulWidget {
+  const _RelatedSheet({
+    required this.state,
+    required this.strings,
+    required this.track,
+  });
+
+  final AppState state;
+  final AppStrings strings;
+  final Track track;
+
+  @override
+  State<_RelatedSheet> createState() => _RelatedSheetState();
+}
+
+class _RelatedSheetState extends State<_RelatedSheet> {
+  List<VideoResult> items = <VideoResult>[];
+  bool loading = true;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      failed = false;
+    });
+    try {
+      var found = <VideoResult>[];
+      final videoId = widget.track.videoId;
+      if (videoId != null && !videoId.startsWith('radio:')) {
+        try {
+          found = await widget.state.streamService.related(videoId);
+        } catch (_) {
+          found = <VideoResult>[];
+        }
+      }
+      if (found.isEmpty) {
+        found = await widget.state.streamService.search(
+          '${widget.track.title} ${widget.track.author ?? ''}'.trim(),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        items = found.take(15).toList();
+        loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.relatedTracks,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (items.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        for (final item in items) {
+                          widget.state.addToQueue(item);
+                        }
+                        Navigator.pop(context);
+                      },
+                      child: Text(strings.addAllToQueue),
+                    ),
+                ],
+              ),
+            ),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: CircularProgressIndicator(),
+              )
+            else if (failed || items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(strings.searchError),
+                    const SizedBox(height: 8),
+                    FilledButton(onPressed: _load, child: Text(strings.retry)),
+                  ],
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.music_note),
+                      ),
+                      title: Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        item.author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.playlist_add),
+                            tooltip: strings.enqueue,
+                            onPressed: () => widget.state.addToQueue(item),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.play_arrow),
+                            tooltip: strings.playNow,
+                            onPressed: () {
+                              widget.state.playVideo(item);
+                              Navigator.pop(context);
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -89,6 +89,31 @@ class _SearchScreenState extends State<SearchScreen> {
     _onChanged(_controller.text);
   }
 
+  void _remember() {
+    widget.state.addSearchQuery(_controller.text);
+  }
+
+  void _useHistory(String query) {
+    _controller.text = query;
+    _controller.selection = TextSelection.collapsed(offset: query.length);
+    _onChanged(query);
+  }
+
+  void _openArtist(VideoResult video) {
+    if (video.author.isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => ArtistScreen(
+          state: widget.state,
+          strings: widget.strings,
+          artist: video.author,
+          channelId: video.channelId,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = widget.strings;
@@ -107,7 +132,10 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               onChanged: _onChanged,
               textInputAction: TextInputAction.search,
-              onSubmitted: (v) => _onChanged(v),
+              onSubmitted: (v) {
+                _remember();
+                _onChanged(v);
+              },
             ),
           ),
         Padding(
@@ -175,26 +203,62 @@ class _SearchScreenState extends State<SearchScreen> {
           )
         else
           Expanded(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.search,
-                    size: 64,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(
-                      alpha: 0.4,
-                    ),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (widget.state.searchHistory.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          strings.history,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: widget.state.clearSearchHistory,
+                        child: Text(strings.clear),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    strings.searchOnlineHint,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final query in widget.state.searchHistory)
+                        InputChip(
+                          avatar: const Icon(Icons.history, size: 18),
+                          label: Text(query),
+                          onPressed: () => _useHistory(query),
+                          onDeleted: () =>
+                              widget.state.removeSearchQuery(query),
+                        ),
+                    ],
                   ),
+                  const SizedBox(height: 24),
                 ],
-              ),
+                Column(
+                  children: [
+                    Icon(
+                      Icons.search,
+                      size: 64,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      strings.searchOnlineHint,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
       ],
@@ -281,10 +345,18 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            video.author,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: InkWell(
+            onTap: () => _openArtist(video),
+            child: Text(
+              video.author,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                decoration: video.author.isEmpty
+                    ? TextDecoration.none
+                    : TextDecoration.underline,
+              ),
+            ),
           ),
         ),
         trailing: IconButton(
@@ -292,9 +364,15 @@ class _SearchScreenState extends State<SearchScreen> {
           iconSize: 44,
           color: Theme.of(context).colorScheme.primary,
           tooltip: strings.playNow,
-          onPressed: () => widget.state.playVideo(video),
+          onPressed: () {
+            _remember();
+            widget.state.playVideo(video);
+          },
         ),
-        onTap: () => widget.state.playVideo(video),
+        onTap: () {
+          _remember();
+          widget.state.playVideo(video);
+        },
       ),
     );
   }

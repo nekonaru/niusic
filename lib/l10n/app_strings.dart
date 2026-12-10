@@ -260,6 +260,17 @@ class AppStrings {
   String get actionFailed =>
       isId ? 'Aksi gagal. Coba lagi.' : 'Action failed. Try again.';
   String get globalSearch => isId ? 'Cari semua' : 'Search everything';
+  String get openChannel => isId ? 'Buka channel' : 'Open channel';
+  String get artist => isId ? 'Artis' : 'Artist';
+  String get relatedTracks => isId ? 'Lagu serupa' : 'Related tracks';
+  String get addAllToQueue =>
+      isId ? 'Tambah semua ke antrean' : 'Add all to queue';
+  String get stationDetails => isId ? 'Detail stasiun' : 'Station details';
+  String get nearbyStations => isId ? 'Stasiun serupa' : 'Similar stations';
+  String get votes => isId ? 'Suara' : 'Votes';
+  String get homepage => isId ? 'Situs web' : 'Homepage';
+  String get tags => isId ? 'Tag' : 'Tags';
+  String get copied => isId ? 'Disalin.' : 'Copied.';
   String get searchAllHint => isId
       ? 'Lagu, album, artis, playlist, riwayat'
       : 'Songs, albums, artists, playlists, history';

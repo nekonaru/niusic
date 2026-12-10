@@ -8,6 +8,8 @@ class RadioStation {
     this.codec,
     this.bitrate,
     this.votes,
+    this.tags,
+    this.homepage,
   });
 
   final String stationUuid;
@@ -18,6 +20,16 @@ class RadioStation {
   final String? codec;
   final int? bitrate;
   final int? votes;
+  final String? tags;
+  final String? homepage;
+
+  /// Tags split into a clean list for chips.
+  List<String> get tagList => (tags ?? '')
+      .split(',')
+      .map((tag) => tag.trim())
+      .where((tag) => tag.isNotEmpty)
+      .take(8)
+      .toList();
 
   factory RadioStation.fromJson(Map<String, dynamic> json) {
     final uuid = (json['stationuuid'] as String? ?? '').trim();
@@ -39,6 +51,8 @@ class RadioStation {
       votes: json['votes'] is int
           ? json['votes'] as int
           : int.tryParse('${json['votes']}'),
+      tags: (json['tags'] as String?)?.trim(),
+      homepage: (json['homepage'] as String?)?.trim(),
     );
   }
 

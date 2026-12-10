@@ -279,6 +279,20 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
               tooltip: strings.favorites,
               onPressed: () => widget.state.toggleFavoriteStation(station),
             ),
+            IconButton(
+              icon: const Icon(Icons.info_outline),
+              tooltip: strings.stationDetails,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) => StationDetailScreen(
+                    state: widget.state,
+                    strings: strings,
+                    station: station,
+                  ),
+                ),
+              ),
+            ),
             Icon(
               Icons.play_circle_fill,
               size: 40,

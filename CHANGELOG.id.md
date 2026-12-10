@@ -1,5 +1,18 @@
 # Changelog
 
+## v25.0.0
+
+Penemuan online.
+
+### Fitur baru
+
+- **Halaman artis.** Penulis hasil pencarian membuka halaman berisi lagu lokal artis itu dan tautan ke channel online.
+- **Sheet lagu serupa.** Tombol radio di Now Playing menampilkan lagu serupa dengan aksi putar dan antrekan sebelum ada yang ditambahkan.
+- **Riwayat pencarian.** Query terakhir tampil sebagai chip di tab Stream. Pakai ulang, hapus satu, atau hapus semua.
+- **Fallback Invidious.** Saat semua instance Piped gagal, pencarian beralih ke mirror Invidious.
+- **Detail stasiun.** Layar stasiun menampilkan negara, codec, bitrate, suara, tag, homepage, dan stasiun serupa.
+- **Fallback lirik.** Saat LRCLIB tidak punya lirik, lyrics.ovh dicoba untuk lirik biasa.
+
 ## v24.0.0
 
 Sapuan bug dari audit menyeluruh.

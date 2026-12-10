@@ -93,7 +93,82 @@ class StreamService {
         lastError = e;
       }
     }
-    throw StateError('search failed: $lastError');
+    // Every Piped instance failed. Invidious mirrors speak a different API
+    // but serve the same YouTube search.
+    try {
+      return await _searchInvidious(query, maxResults);
+    } catch (e) {
+      throw StateError('search failed: $lastError / $e');
+    }
+  }
+
+  static const List<String> _invidiousInstances = <String>[
+    'https://inv.nadeko.net',
+    'https://invidious.nerdvpn.de',
+    'https://yewtu.be',
+  ];
+
+  Future<List<VideoResult>> _searchInvidious(
+    String query,
+    int maxResults,
+  ) async {
+    Object? lastError;
+    for (final base in _invidiousInstances) {
+      try {
+        final res = await _http
+            .get(
+              Uri.parse(
+                '$base/api/v1/search?q=${Uri.encodeComponent(query)}&type=video',
+              ),
+              headers: <String, String>{'Accept': 'application/json'},
+            )
+            .timeout(const Duration(seconds: 15));
+        if (res.statusCode != 200) {
+          throw StateError('invidious ${res.statusCode}');
+        }
+        final decoded = jsonDecode(res.body);
+        if (decoded is! List) {
+          throw StateError('invidious malformed response');
+        }
+        final out = <VideoResult>[];
+        for (final item in decoded) {
+          if (item is! Map<String, dynamic> || item['type'] != 'video') {
+            continue;
+          }
+          final id = item['videoId'] as String?;
+          if (id == null || id.isEmpty) {
+            continue;
+          }
+          String? thumb;
+          final thumbs = item['videoThumbnails'];
+          if (thumbs is List && thumbs.isNotEmpty) {
+            final first = thumbs.first;
+            if (first is Map<String, dynamic>) {
+              thumb = first['url'] as String?;
+            }
+          }
+          out.add(
+            VideoResult(
+              videoId: id,
+              title: item['title'] as String? ?? id,
+              author: item['author'] as String? ?? '',
+              channelId: item['authorId'] as String?,
+              thumbnailUrl: thumb,
+              durationSeconds: item['lengthSeconds'] is int
+                  ? item['lengthSeconds'] as int
+                  : null,
+            ),
+          );
+          if (out.length >= maxResults) {
+            break;
+          }
+        }
+        return out;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw StateError('invidious failed: $lastError');
   }
 
   Future<List<ChannelResult>> searchChannels(
