@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '28.0.0';
-  static const String buildNumber = '62';
+  static const String version = '29.0.0';
+  static const String buildNumber = '63';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -64,13 +64,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
           title: Text(strings.homeLayout),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 380,
+            child: ReorderableListView(
+              // onReorderItem already adjusts newIndex for the removed item.
+              onReorderItem: (oldIndex, newIndex) async {
+                final order = List<String>.of(state.homeSectionOrder);
+                order.insert(newIndex, order.removeAt(oldIndex));
+                await state.setHomeSectionOrder(order);
+                setLocal(() {});
+              },
               children: [
-                for (final key in AppState.homeSections)
+                for (final key in state.homeSectionOrder)
                   SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
+                    key: ValueKey<String>(key),
                     title: Text(_homeSectionLabel(key)),
                     value: state.homeSectionVisible(key),
                     onChanged: (value) async {

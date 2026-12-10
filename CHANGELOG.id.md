@@ -1,5 +1,13 @@
 # Changelog
 
+## v29.0.0
+
+Kontrol tata letak Home.
+
+### Fitur baru
+
+- **Urut ulang bagian Home.** Dialog tata letak Home kini bisa menyeret bagian ke urutan mana pun. Urutannya disimpan dan bagian baru otomatis ditambahkan di akhir setelah pembaruan.
+
 ## v28.0.0
 
 Pengalaman dan aksesibilitas.

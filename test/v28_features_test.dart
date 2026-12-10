@@ -27,6 +27,22 @@ void main() {
     expect(second.homeSectionVisible('downloads'), isTrue);
   });
 
+  test('home section order persists and fills missing keys', () async {
+    final state = AppState();
+    addTearDown(state.dispose);
+    await state.setHomeSectionOrder(<String>['downloads', 'chart']);
+    expect(state.homeSectionOrder.take(2).toList(), <String>[
+      'downloads',
+      'chart',
+    ]);
+    expect(state.homeSectionOrder.length, AppState.homeSections.length);
+
+    final second = AppState();
+    addTearDown(second.dispose);
+    await second.load();
+    expect(second.homeSectionOrder.first, 'downloads');
+  });
+
   test('high contrast persists', () async {
     final state = AppState();
     addTearDown(state.dispose);

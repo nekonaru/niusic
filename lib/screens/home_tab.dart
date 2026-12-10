@@ -72,6 +72,424 @@ class _HomeScreenState extends State<HomeScreen> {
         .whereType<Track>()
         .take(8)
         .toList();
+    final sections = <String, Widget>{
+      'dailyMix': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+              title: Text(strings.dailyMix),
+              subtitle: Text(
+                '${state.dailyMix().length} ${strings.tracksCount}',
+              ),
+              trailing: FilledButton(
+                onPressed: () => state.playTracksNow(state.dailyMix()),
+                child: Text(strings.playAll),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'continueListening': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(strings.continueListening, Icons.play_arrow),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 132,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: continueTracks.length,
+              itemBuilder: (context, index) {
+                final track = continueTracks[index];
+                final total = track.durationSeconds ?? 1;
+                final saved = state.resumePositions[track.id] ?? 0;
+                final progress = saved <= 0
+                    ? 0.0
+                    : (saved / (total * 1000)).clamp(0.0, 1.0);
+                return SizedBox(
+                  width: 180,
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        final queueIndex = state.queueIndexOf(track);
+                        if (queueIndex >= 0) state.playAt(queueIndex);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(NiSpace.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor:
+                                      theme.colorScheme.primaryContainer,
+                                  child: Icon(
+                                    Icons.music_note,
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                  ),
+                                ),
+                                const SizedBox(width: NiSpace.sm),
+                                Expanded(
+                                  child: Text(
+                                    track.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 4,
+                              borderRadius: BorderRadius.circular(NiRadius.sm),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'recentlyAdded': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(strings.recentlyAddedSection, Icons.new_releases),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 116,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: recentlyAdded.length,
+              itemBuilder: (context, index) {
+                final track = recentlyAdded[index];
+                return SizedBox(
+                  width: 150,
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        final queueIndex = state.queueIndexOf(track);
+                        if (queueIndex >= 0) {
+                          state.playAt(queueIndex);
+                        } else {
+                          state.playTracksNow(<Track>[track]);
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(NiSpace.md),
+                        child: Row(
+                          children: [
+                            _heroArtwork(track, 48),
+                            const SizedBox(width: NiSpace.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    track.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    track.subtitle ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'chart': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(strings.topToday, Icons.show_chart),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 200,
+            child: GridView.builder(
+              scrollDirection: Axis.horizontal,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 1,
+                mainAxisSpacing: 8,
+                childAspectRatio: 0.72,
+              ),
+              itemCount: chart.length,
+              itemBuilder: (context, index) {
+                final item = chart[index];
+                final title = item.title as String;
+                final artist = item.artist as String;
+                final cover = item.coverUrl as String?;
+                return GestureDetector(
+                  onTap: () async {
+                    final query = '$title $artist'.trim();
+                    try {
+                      final results = await state.streamService.search(query);
+                      if (results.isNotEmpty) {
+                        state.playVideo(results.first);
+                      }
+                    } catch (_) {
+                      // Offline or every provider failed. Keep the screen.
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(strings.searchError)),
+                        );
+                      }
+                    }
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: _coverArt(cover, 140),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'recent': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _sectionTitle(strings.recent, Icons.history)),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (context) =>
+                          HistoryScreen(state: state, strings: strings),
+                    ),
+                  );
+                },
+                child: Text(strings.seeAll),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: recent.take(5).map((track) {
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.music_note,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  title: Text(
+                    track.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    track.subtitle ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Icon(
+                    Icons.play_arrow,
+                    color: theme.colorScheme.primary,
+                  ),
+                  onTap: () {
+                    final index = state.queueIndexOf(track);
+                    if (index >= 0) {
+                      state.playAt(index);
+                    }
+                    widget.onOpenNowPlaying();
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'mostPlayed': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(strings.mostPlayed, Icons.trending_up),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: topPlayed.take(5).map((track) {
+                final plays = state.playCounts[track.id] ?? 0;
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.secondaryContainer,
+                    child: Icon(
+                      Icons.music_note,
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                  title: Text(
+                    track.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${track.subtitle ?? ''} · $plays ${strings.playsCountSuffix}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Icon(
+                    Icons.play_arrow,
+                    color: theme.colorScheme.primary,
+                  ),
+                  onTap: () {
+                    final index = state.queueIndexOf(track);
+                    if (index >= 0) {
+                      state.playAt(index);
+                    }
+                    widget.onOpenNowPlaying();
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      'downloads': Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionTitle(strings.downloads, Icons.download),
+          const SizedBox(height: 12),
+          if (state.isDownloading) ...[
+            Card(
+              child: ListTile(
+                leading: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    value: state.downloadTotal > 0
+                        ? state.downloadReceived / state.downloadTotal
+                        : null,
+                  ),
+                ),
+                title: Text(
+                  state.downloadingTitle ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(strings.downloading),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (downloads.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  strings.noDownloads,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else
+            Card(
+              child: Column(
+                children: downloads.map((track) {
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        Icons.download_done,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    title: Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(strings.downloaded),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: strings.deleteDownload,
+                      onPressed: () => state.deleteDownload(track),
+                    ),
+                    onTap: () => widget.onOpenNowPlaying(),
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ),
+    };
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
@@ -229,293 +647,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (state.homeSectionVisible('dailyMix') &&
-            state.dailyMix().isNotEmpty) ...[
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.auto_awesome,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ),
-              title: Text(strings.dailyMix),
-              subtitle: Text(
-                '${state.dailyMix().length} ${strings.tracksCount}',
-              ),
-              trailing: FilledButton(
-                onPressed: () => state.playTracksNow(state.dailyMix()),
-                child: Text(strings.playAll),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (state.homeSectionVisible('continueListening') &&
-            continueTracks.isNotEmpty) ...[
-          _sectionTitle(strings.continueListening, Icons.play_arrow),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 132,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: continueTracks.length,
-              itemBuilder: (context, index) {
-                final track = continueTracks[index];
-                final total = track.durationSeconds ?? 1;
-                final saved = state.resumePositions[track.id] ?? 0;
-                final progress = saved <= 0
-                    ? 0.0
-                    : (saved / (total * 1000)).clamp(0.0, 1.0);
-                return SizedBox(
-                  width: 180,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {
-                        final queueIndex = state.queueIndexOf(track);
-                        if (queueIndex >= 0) state.playAt(queueIndex);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(NiSpace.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor:
-                                      theme.colorScheme.primaryContainer,
-                                  child: Icon(
-                                    Icons.music_note,
-                                    color: theme.colorScheme.onPrimaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(width: NiSpace.sm),
-                                Expanded(
-                                  child: Text(
-                                    track.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Spacer(),
-                            LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 4,
-                              borderRadius: BorderRadius.circular(NiRadius.sm),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (state.homeSectionVisible('recentlyAdded') &&
-            recentlyAdded.isNotEmpty) ...[
-          _sectionTitle(strings.recentlyAddedSection, Icons.new_releases),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 116,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: recentlyAdded.length,
-              itemBuilder: (context, index) {
-                final track = recentlyAdded[index];
-                return SizedBox(
-                  width: 150,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {
-                        final queueIndex = state.queueIndexOf(track);
-                        if (queueIndex >= 0) {
-                          state.playAt(queueIndex);
-                        } else {
-                          state.playTracksNow(<Track>[track]);
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(NiSpace.md),
-                        child: Row(
-                          children: [
-                            _heroArtwork(track, 48),
-                            const SizedBox(width: NiSpace.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    track.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    track.subtitle ?? '',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (state.homeSectionVisible('chart') && chart.isNotEmpty) ...[
-          _sectionTitle(strings.topToday, Icons.show_chart),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 200,
-            child: GridView.builder(
-              scrollDirection: Axis.horizontal,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 1,
-                mainAxisSpacing: 8,
-                childAspectRatio: 0.72,
-              ),
-              itemCount: chart.length,
-              itemBuilder: (context, index) {
-                final item = chart[index];
-                final title = item.title as String;
-                final artist = item.artist as String;
-                final cover = item.coverUrl as String?;
-                return GestureDetector(
-                  onTap: () async {
-                    final query = '$title $artist'.trim();
-                    try {
-                      final results = await state.streamService.search(query);
-                      if (results.isNotEmpty) {
-                        state.playVideo(results.first);
-                      }
-                    } catch (_) {
-                      // Offline or every provider failed. Keep the screen.
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(strings.searchError)),
-                        );
-                      }
-                    }
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: _coverArt(cover, 140),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (state.homeSectionVisible('recent') && recent.isNotEmpty) ...[
-          Row(
-            children: [
-              Expanded(child: _sectionTitle(strings.recent, Icons.history)),
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (context) =>
-                          HistoryScreen(state: state, strings: strings),
-                    ),
-                  );
-                },
-                child: Text(strings.seeAll),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: recent.take(5).map((track) {
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.music_note,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  title: Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    track.subtitle ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Icon(
-                    Icons.play_arrow,
-                    color: theme.colorScheme.primary,
-                  ),
-                  onTap: () {
-                    final index = state.queueIndexOf(track);
-                    if (index >= 0) {
-                      state.playAt(index);
-                    }
-                    widget.onOpenNowPlaying();
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
+        for (final key in state.homeSectionOrder)
+          if (state.homeSectionVisible(key) && sections[key] != null)
+            sections[key]!,
         if (chartLoaded && chart.isEmpty)
           Card(
             child: ListTile(
@@ -527,117 +661,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        if (state.homeSectionVisible('mostPlayed') && topPlayed.isNotEmpty) ...[
-          _sectionTitle(strings.mostPlayed, Icons.trending_up),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: topPlayed.take(5).map((track) {
-                final plays = state.playCounts[track.id] ?? 0;
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.secondaryContainer,
-                    child: Icon(
-                      Icons.music_note,
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                  title: Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    '${track.subtitle ?? ''} · $plays ${strings.playsCountSuffix}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Icon(
-                    Icons.play_arrow,
-                    color: theme.colorScheme.primary,
-                  ),
-                  onTap: () {
-                    final index = state.queueIndexOf(track);
-                    if (index >= 0) {
-                      state.playAt(index);
-                    }
-                    widget.onOpenNowPlaying();
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (state.homeSectionVisible('downloads')) ...[
-          _sectionTitle(strings.downloads, Icons.download),
-          const SizedBox(height: 12),
-          if (state.isDownloading) ...[
-            Card(
-              child: ListTile(
-                leading: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    value: state.downloadTotal > 0
-                        ? state.downloadReceived / state.downloadTotal
-                        : null,
-                  ),
-                ),
-                title: Text(
-                  state.downloadingTitle ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(strings.downloading),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (downloads.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  strings.noDownloads,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            )
-          else
-            Card(
-              child: Column(
-                children: downloads.map((track) {
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Icon(
-                        Icons.download_done,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                    title: Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(strings.downloaded),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: strings.deleteDownload,
-                      onPressed: () => state.deleteDownload(track),
-                    ),
-                    onTap: () => widget.onOpenNowPlaying(),
-                  );
-                }).toList(),
-              ),
-            ),
-        ],
       ],
     );
   }

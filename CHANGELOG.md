@@ -1,5 +1,13 @@
 # Changelog
 
+## v29.0.0
+
+Home layout control.
+
+### New features
+
+- **Reorder Home sections.** The Home layout dialog now lets you drag sections into any order. The order is saved and new sections are appended automatically after an update.
+
 ## v28.0.0
 
 Experience and accessibility.

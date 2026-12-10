@@ -93,6 +93,7 @@ const String _keySearchHistory = 'search_history_v1';
 const String _keyStorageCap = 'storage_cap_mb';
 const String _keyHighContrast = 'high_contrast';
 const String _keyHiddenHome = 'home_hidden_sections';
+const String _keyHomeOrder = 'home_section_order';
 const String _keyAutoDownloadFav = 'auto_download_favorites';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
@@ -350,7 +351,26 @@ class AppState extends ChangeNotifier {
     'downloads',
   ];
 
+  /// Display order of the Home sections.
+  List<String> homeSectionOrder = List<String>.of(homeSections);
+
   bool homeSectionVisible(String key) => !hiddenHomeSections.contains(key);
+
+  /// Reorders the Home sections. Unknown keys are dropped and missing ones
+  /// are appended, so an upgrade never hides a new section.
+  Future<void> setHomeSectionOrder(List<String> order) async {
+    final seen = <String>{};
+    final cleaned = <String>[
+      for (final key in order)
+        if (homeSections.contains(key) && seen.add(key)) key,
+      for (final key in homeSections)
+        if (seen.add(key)) key,
+    ];
+    homeSectionOrder = cleaned;
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyHomeOrder, jsonEncode(cleaned));
+    notifyListeners();
+  }
 
   Future<void> setHomeSectionVisible(String key, bool visible) async {
     if (visible) {
@@ -708,6 +728,20 @@ class AppState extends ChangeNotifier {
           ..addAll((jsonDecode(hiddenHomeRaw) as List).whereType<String>());
       } catch (_) {
         hiddenHomeSections.clear();
+      }
+    }
+    final homeOrderRaw = prefs.getString(_keyHomeOrder);
+    if (homeOrderRaw != null) {
+      try {
+        final decoded = (jsonDecode(homeOrderRaw) as List)
+            .whereType<String>()
+            .toList();
+        homeSectionOrder = <String>[
+          ...decoded.where(homeSections.contains),
+          ...homeSections.where((key) => !decoded.contains(key)),
+        ];
+      } catch (_) {
+        homeSectionOrder = List<String>.of(homeSections);
       }
     }
     onboardingDone = prefs.getBool(_keyOnboardingDone) ?? false;
