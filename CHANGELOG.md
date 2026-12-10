@@ -1,5 +1,29 @@
 # Changelog
 
+## v24.0.0
+
+Bug sweep from a full audit.
+
+### Bug fixes
+
+- **Library taps.** Tapping a song that is not in the queue now starts it instead of doing nothing, in the library list, grouped views, and playlist screens.
+- **Deleting the playing track.** Removing the current track stops or switches its audio instead of leaving it running.
+- **Queue restore.** The current track is restored by id, so a stale index cannot point at the wrong song after a restart.
+- **Backup import.** A wrong or corrupt file shows a message instead of failing silently.
+- **M3U import.** Adding a playlist no longer replaces the current queue.
+- **Add to playlist.** The library menu item now works.
+- **Network callbacks.** Chart taps and radio suggestions no longer throw when offline.
+- **Radio check.** The stream probe is advisory, so stations that reject HEAD requests still play.
+- **Waveform.** The cache file name is sanitized, downloaded tracks get a waveform, and a fast track switch cannot show the previous waveform.
+- **Album art.** A failed lookup is retried instead of being cached forever.
+- **Volume slider.** It follows volume changes made elsewhere.
+- **Playlist reorder.** Dropping a playlist at the very end works.
+- **Playlist removal.** Removing a track refreshes the list instead of closing the screen.
+- **Permissions.** The media permission answer is delivered immediately through a native callback instead of a fixed retry delay.
+- **Shuffle end.** Repeat off finishes the shuffled queue instead of looping random tracks.
+- **Shuffle persistence.** Shuffle from a playlist is saved.
+- **Launch files.** Duplicate file arguments are ignored.
+
 ## v23.0.0
 
 Player and queue mastery.

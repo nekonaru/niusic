@@ -406,9 +406,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 return GestureDetector(
                   onTap: () async {
                     final query = '$title $artist'.trim();
-                    final results = await state.streamService.search(query);
-                    if (results.isNotEmpty) {
-                      state.playVideo(results.first);
+                    try {
+                      final results = await state.streamService.search(query);
+                      if (results.isNotEmpty) {
+                        state.playVideo(results.first);
+                      }
+                    } catch (_) {
+                      // Offline or every provider failed. Keep the screen.
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(strings.searchError)),
+                        );
+                      }
                     }
                   },
                   child: Column(

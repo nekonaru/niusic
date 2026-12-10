@@ -47,10 +47,10 @@ class RadioService {
       final response = await _http
           .head(uri)
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode == 405) {
-        return true;
-      }
-      return response.statusCode >= 200 && response.statusCode < 400;
+      // Many stream servers reject HEAD with 403, 404, or 405 while serving
+      // audio over GET. Any answer below 500 means the host is alive, so this
+      // is only ever used as an advisory, never to block playback.
+      return response.statusCode < 500;
     } catch (_) {
       return false;
     }

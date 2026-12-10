@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '23.0.0';
-  static const String buildNumber = '57';
+  static const String version = '24.0.0';
+  static const String buildNumber = '58';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -879,17 +879,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 title: Text(strings.importBackup),
                 onTap: () async {
-                  final backup = await BackupService().importJson();
-                  if (backup == null) return;
-                  final added = await state.importBackup(
-                    backup.tracks,
-                    backup.playlists,
-                  );
-                  await state.applyBackupExtras(backup.extras);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(strings.restoreDone(added))),
+                  try {
+                    final backup = await BackupService().importJson();
+                    if (backup == null) return;
+                    final added = await state.importBackup(
+                      backup.tracks,
+                      backup.playlists,
                     );
+                    await state.applyBackupExtras(backup.extras);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(strings.restoreDone(added))),
+                      );
+                    }
+                  } catch (_) {
+                    // Wrong file, corrupt JSON, or unreadable path.
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(strings.backupImportFailed)),
+                      );
+                    }
                   }
                 },
               ),
@@ -1007,6 +1016,14 @@ class _VolumeSlider extends StatefulWidget {
 
 class _VolumeSliderState extends State<_VolumeSlider> {
   late double _value = widget.state.volume;
+
+  @override
+  void didUpdateWidget(_VolumeSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The parent rebuilds only for changes that were not initiated by this
+    // slider (keyboard shortcuts, restored settings), so adopt the new value.
+    _value = widget.state.volume;
+  }
 
   @override
   Widget build(BuildContext context) {

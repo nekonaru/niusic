@@ -335,6 +335,8 @@ class AppState extends ChangeNotifier {
   List<String> _gaplessSignature = const <String>[];
   final PlayRequest _playRequest = PlayRequest();
   final AdvanceGuard _advance = AdvanceGuard();
+  // Tracks already played in the current shuffle cycle.
+  final Set<String> _shufflePlayed = <String>{};
   Future<void> _playChain = Future<void>.value();
   final SaveCoalescer _saves = SaveCoalescer();
   bool onboardingDone = false;
@@ -374,7 +376,7 @@ class AppState extends ChangeNotifier {
   StreamSubscription<void>? _noisySub;
   StreamSubscription<void>? _scanSub;
   Timer? _scanDebounce;
-  Timer? _scanRetryTimer;
+
   Timer? _equalizerTimer;
   bool _equalizerApplied = false;
   bool _sourceLoaded = false;
@@ -833,8 +835,22 @@ class AppState extends ChangeNotifier {
       }
       queue = restored.isEmpty ? List<Track>.of(library) : restored;
       queueVersion++;
+      // Prefer the saved track id. An index becomes wrong as soon as a
+      // restored id is missing and the list shifts.
+      final savedId = prefs.getString('queue_current_id');
+      var restoredIndex = false;
+      if (savedId != null) {
+        final idx = queue.indexWhere((t) => t.id == savedId);
+        if (idx >= 0) {
+          queueIndex = idx;
+          restoredIndex = true;
+        }
+      }
       final savedIndex = prefs.getInt('queue_index');
-      if (savedIndex != null && savedIndex >= 0 && savedIndex < queue.length) {
+      if (!restoredIndex &&
+          savedIndex != null &&
+          savedIndex >= 0 &&
+          savedIndex < queue.length) {
         queueIndex = savedIndex;
       }
     } else {
@@ -859,7 +875,7 @@ class AppState extends ChangeNotifier {
   void _listenIncomingAudio() {
     _intentChannel.setMethodCallHandler((call) async {
       if (call.method == 'incoming' && call.arguments is String) {
-        await addPaths(<String>[call.arguments as String]);
+        await openExternalFiles(<String>[call.arguments as String]);
       }
     });
   }
@@ -868,7 +884,7 @@ class AppState extends ChangeNotifier {
     try {
       final path = await _intentChannel.invokeMethod<String>('getPending');
       if (path != null && path.isNotEmpty) {
-        await addPaths([path]);
+        await openExternalFiles(<String>[path]);
       }
     } catch (_) {
       // Channel only exists on Android.
@@ -1312,14 +1328,10 @@ class AppState extends ChangeNotifier {
     if (!asked) {
       // One automatic prompt on first launch. The UI stays usable underneath.
       await prefs.setBool(_keyScanAsked, true);
-      await scannerService.requestScanPermission();
-      _scanRetryTimer = Timer(const Duration(seconds: 3), () async {
-        scanGranted = await scannerService.areScanGranted();
-        if (scanGranted) {
-          await scanDeviceMusic();
-        }
-        notifyListeners();
-      });
+      await _requestScanPermissionAndWait();
+      if (scanGranted) {
+        await scanDeviceMusic();
+      }
     }
     notifyListeners();
   }
@@ -1330,15 +1342,28 @@ class AppState extends ChangeNotifier {
   /// every time the app comes to the foreground.
   Future<void> rescanDeviceMusic({bool requestIfNotGranted = true}) async {
     scanGranted = await scannerService.areScanGranted();
-    if (!scanGranted && requestIfNotGranted) {
-      await scannerService.requestScanPermission();
-      scanGranted = await scannerService.areScanGranted();
+    if (!scanGranted && requestIfNotGranted && Platform.isAndroid) {
+      await _requestScanPermissionAndWait();
     }
     if (scanGranted) {
       await scanDeviceMusic();
     } else {
       notifyListeners();
     }
+  }
+
+  /// Requests the media permission and waits for the user's answer, which the
+  /// native side pushes back through [ScannerService.permissionResults].
+  Future<void> _requestScanPermissionAndWait() async {
+    final answer = scannerService.permissionResults.first.timeout(
+      const Duration(seconds: 60),
+      onTimeout: () => false,
+    );
+    final alreadyGranted = await scannerService.requestScanPermission();
+    if (!alreadyGranted) {
+      await answer;
+    }
+    scanGranted = await scannerService.areScanGranted();
   }
 
   void _startScanObserver() {
@@ -1369,20 +1394,38 @@ class AppState extends ChangeNotifier {
     final playingId = current?.id;
     final libraryCopy = List<Track>.of(library);
     final queueCopy = List<Track>.of(queue);
-    final outcome = await Isolate.run(() {
+    late ({int added, int pruned, List<Track> library, List<Track> queue})
+    outcome;
+    try {
+      outcome = await Isolate.run(() {
+        final result = mergeScannedTracksInto(
+          libraryCopy,
+          queueCopy,
+          scanned,
+          fileExists: (path) => File(path).existsSync(),
+        );
+        return (
+          added: result.added,
+          pruned: result.pruned,
+          library: libraryCopy,
+          queue: queueCopy,
+        );
+      });
+    } catch (_) {
+      // Fall back to the UI isolate if an isolate cannot be spawned.
       final result = mergeScannedTracksInto(
         libraryCopy,
         queueCopy,
         scanned,
         fileExists: (path) => File(path).existsSync(),
       );
-      return (
+      outcome = (
         added: result.added,
         pruned: result.pruned,
         library: libraryCopy,
         queue: queueCopy,
       );
-    });
+    }
     library
       ..clear()
       ..addAll(outcome.library);
@@ -1455,6 +1498,10 @@ class AppState extends ChangeNotifier {
         jsonEncode(queue.map((t) => t.id).toList()),
       );
       await prefs.setInt('queue_index', queueIndex);
+      final currentId = current?.id;
+      if (currentId != null) {
+        await prefs.setString('queue_current_id', currentId);
+      }
     });
   }
 
@@ -1504,7 +1551,11 @@ class AppState extends ChangeNotifier {
     }
     if (added) {
       await _saveLibrary();
-      queue = List<Track>.of(library);
+      // Only seed an empty queue. Importing files must not stop or replace
+      // what is currently playing.
+      if (queue.isEmpty) {
+        queue = List<Track>.of(library);
+      }
       queueVersion++;
       notifyListeners();
     }
@@ -1588,6 +1639,9 @@ class AppState extends ChangeNotifier {
         historyIds.insert(0, track.id);
         _recordPlay(track);
         await _saveHistory();
+        // Tapping the track that is already loaded restarts it.
+        await player.seek(Duration.zero);
+        await player.play();
       } else {
         await player.seek(Duration.zero, index: index);
       }
@@ -2020,6 +2074,7 @@ class AppState extends ChangeNotifier {
 
   /// Removes a track from library, queue, and playlists.
   Future<void> removeTrack(Track track) async {
+    final wasCurrent = current?.id == track.id;
     library.removeWhere((t) => t.id == track.id);
     queue = queue.where((t) => t.id != track.id).toList();
     queueIndex = queue.isEmpty
@@ -2032,9 +2087,23 @@ class AppState extends ChangeNotifier {
     _rebuildIndexes();
     unawaited(_saveLibrary());
     unawaited(_savePlaylists());
-    unawaited(_invalidateGapless());
+    if (!wasCurrent) {
+      unawaited(_invalidateGapless());
+    }
     await _saveQueue();
     notifyListeners();
+    if (wasCurrent) {
+      // The file was deleted. Do not keep its audio running while the UI
+      // already points at another track.
+      if (queue.isEmpty) {
+        _sourceLoaded = false;
+        _gaplessActive = false;
+        _gaplessSignature = const <String>[];
+        await player.stop();
+      } else {
+        await playAt(queueIndex);
+      }
+    }
   }
 
   /// Merges a backup into the current library without duplicates.
@@ -2272,8 +2341,21 @@ class AppState extends ChangeNotifier {
   Future<int> totalDownloadBytesCached() =>
       _downloadBytesFuture ??= totalDownloadBytes();
 
-  Future<String?> albumArtPathCached(int albumId) =>
-      _albumArtFutures.putIfAbsent(albumId, () => albumArtPath(albumId));
+  Future<String?> albumArtPathCached(int albumId) {
+    final existing = _albumArtFutures[albumId];
+    if (existing != null) {
+      return existing;
+    }
+    final future = albumArtPath(albumId).then((path) {
+      // Retry next time when the permission was not ready yet.
+      if (path == null) {
+        _albumArtFutures.remove(albumId);
+      }
+      return path;
+    });
+    _albumArtFutures[albumId] = future;
+    return future;
+  }
 
   Future<AndroidEqualizerParameters> equalizerParameters() {
     return _eqParamsFuture ??= equalizer.parameters.catchError((Object e) {
@@ -2685,9 +2767,14 @@ class AppState extends ChangeNotifier {
       }
     }
     if (candidates.isEmpty) {
-      candidates = await streamService.search(
-        '${track.title} ${track.author ?? ''}'.trim(),
-      );
+      try {
+        candidates = await streamService.search(
+          '${track.title} ${track.author ?? ''}'.trim(),
+        );
+      } catch (_) {
+        // Offline or every provider failed. The caller keeps the queue.
+        candidates = <VideoResult>[];
+      }
     }
     final seen = <String>{track.id};
     var added = 0;
@@ -2808,9 +2895,23 @@ class AppState extends ChangeNotifier {
     return out;
   }
 
+  /// Plays [track] if it is already queued. Otherwise starts it with
+  /// [context] as the new queue, so next and previous keep working.
+  Future<void> playOrStart(Track track, {List<Track>? context}) async {
+    final index = queueIndexOf(track);
+    if (index >= 0) {
+      await playAt(index);
+      return;
+    }
+    final source = context ?? <Track>[track];
+    final start = source.indexWhere((t) => t.id == track.id);
+    await playTracksNow(start >= 0 ? source.sublist(start) : <Track>[track]);
+  }
+
   /// Replaces the queue and starts the first track.
   Future<void> playTracksNow(List<Track> tracks) async {
     if (tracks.isEmpty) return;
+    _shufflePlayed.clear();
     queue = List<Track>.of(tracks);
     queueIndex = 0;
     queueVersion++;
@@ -2830,7 +2931,12 @@ class AppState extends ChangeNotifier {
       return albumArtCache[albumId];
     }
     final bytes = await scannerService.getAlbumArt(albumId);
-    albumArtCache[albumId] = bytes;
+    // Do not cache a miss. The first query can run before the media
+    // permission is granted, and a cached null would hide the art for the
+    // rest of the session.
+    if (bytes != null && bytes.isNotEmpty) {
+      albumArtCache[albumId] = bytes;
+    }
     return bytes;
   }
 
@@ -3325,13 +3431,30 @@ class AppState extends ChangeNotifier {
       return;
     }
     int nextIndex;
-    if (shuffle && queue.length > 1) {
-      // Avoid picking the same track we just ended on.
-      do {
-        nextIndex = _random.nextInt(queue.length);
-      } while (nextIndex == queueIndex);
-    } else if (shuffle) {
-      nextIndex = 0;
+    if (shuffle) {
+      // Remember what was already played in this shuffle cycle so repeat off
+      // can actually finish instead of looping random tracks forever.
+      if (queueIndex >= 0 && queueIndex < queue.length) {
+        _shufflePlayed.add(queue[queueIndex].id);
+      }
+      var candidates = <int>[
+        for (var i = 0; i < queue.length; i++)
+          if (!_shufflePlayed.contains(queue[i].id)) i,
+      ];
+      if (candidates.isEmpty) {
+        if (repeat == NiRepeatMode.all || !auto) {
+          _shufflePlayed.clear();
+          candidates = <int>[
+            for (var i = 0; i < queue.length; i++)
+              if (i != queueIndex) i,
+          ];
+          if (candidates.isEmpty) candidates = <int>[queueIndex];
+        } else {
+          await player.pause();
+          return;
+        }
+      }
+      nextIndex = candidates[_random.nextInt(candidates.length)];
     } else {
       final target = sequentialNextIndex(
         current: queueIndex,
@@ -3383,6 +3506,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> setShuffleMode(bool value) async {
     shuffle = value;
+    _shufflePlayed.clear();
     final prefs = await _getPrefs();
     await prefs.setBool(_keyShuffle, value);
     notifyListeners();
@@ -3460,7 +3584,7 @@ class AppState extends ChangeNotifier {
     if (oldIndex < 0 ||
         oldIndex >= normal.length ||
         newIndex < 0 ||
-        newIndex >= normal.length) {
+        newIndex > normal.length) {
       return;
     }
     var target = newIndex;
@@ -3485,11 +3609,13 @@ class AppState extends ChangeNotifier {
     if (tracks.isEmpty) {
       return;
     }
+    _shufflePlayed.clear();
     queue = tracks;
     queueIndex = 0;
     queueVersion++;
     if (shuffleAll) {
-      shuffle = true;
+      // Persist it, otherwise the UI and the next launch disagree.
+      await setShuffleMode(true);
     }
     await _saveQueue();
     await playAt(0);
@@ -3561,12 +3687,17 @@ class AppState extends ChangeNotifier {
       final prefs = await _getPrefs();
       // Snapshot now: the library may change while an isolate encodes it.
       final snapshot = List<Track>.of(library);
-      final String payload;
+      String payload;
       if (snapshot.length >= 300) {
         // Encoding thousands of tracks on the UI isolate causes jank.
-        payload = await Isolate.run(
-          () => jsonEncode(snapshot.map((t) => t.toJson()).toList()),
-        );
+        try {
+          payload = await Isolate.run(
+            () => jsonEncode(snapshot.map((t) => t.toJson()).toList()),
+          );
+        } catch (_) {
+          // Isolates can be unavailable on constrained devices.
+          payload = jsonEncode(snapshot.map((t) => t.toJson()).toList());
+        }
       } else {
         payload = jsonEncode(snapshot.map((t) => t.toJson()).toList());
       }
@@ -3599,7 +3730,7 @@ class AppState extends ChangeNotifier {
     _volumeTimer?.cancel();
     _equalizerTimer?.cancel();
     _scanDebounce?.cancel();
-    _scanRetryTimer?.cancel();
+
     unawaited(_scanSub?.cancel());
     unawaited(_playerStateSub?.cancel());
     unawaited(_positionSub?.cancel());
@@ -3617,6 +3748,7 @@ class AppState extends ChangeNotifier {
     chartService.dispose();
     suggestionsService.dispose();
     radioService.dispose();
+    unawaited(scannerService.dispose());
     _sleepTimer?.cancel();
     _fadeTimer?.cancel();
     _statsTimer?.cancel();

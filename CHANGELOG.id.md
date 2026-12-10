@@ -1,5 +1,29 @@
 # Changelog
 
+## v24.0.0
+
+Sapuan bug dari audit menyeluruh.
+
+### Perbaikan bug
+
+- **Tap di Library.** Mengetuk lagu yang tidak ada di antrean kini memutarnya, bukan diam saja, di daftar lagu, tampilan grup, dan layar playlist.
+- **Hapus lagu aktif.** Menghapus lagu yang sedang diputar menghentikan atau memindahkan audionya, tidak lagi dibiarkan berbunyi.
+- **Pemulihan antrean.** Lagu aktif dipulihkan berdasarkan id, jadi indeks usang tidak menunjuk lagu yang salah setelah restart.
+- **Impor cadangan.** File yang salah atau rusak menampilkan pesan, bukan gagal diam diam.
+- **Impor M3U.** Menambah playlist tidak lagi menimpa antrean saat ini.
+- **Tambah ke playlist.** Menu di Library sekarang benar benar berfungsi.
+- **Callback jaringan.** Tap chart dan saran radio tidak lagi melempar error saat offline.
+- **Cek radio.** Pemeriksaan stream hanya saran, jadi stasiun yang menolak HEAD tetap diputar.
+- **Waveform.** Nama file cache disanitasi, lagu terunduh mendapat waveform, dan pindah lagu cepat tidak menampilkan waveform lama.
+- **Sampul album.** Pencarian yang gagal dicoba lagi, tidak dikunci selamanya.
+- **Slider volume.** Ikut berubah saat volume diubah dari tempat lain.
+- **Urut playlist.** Menjatuhkan playlist di posisi paling akhir bekerja.
+- **Hapus dari playlist.** Daftar diperbarui di tempat, layar tidak tertutup.
+- **Izin.** Jawaban izin media langsung dikirim lewat callback native, bukan menunggu jeda tetap.
+- **Akhir shuffle.** Repeat mati menyelesaikan antrean acak, tidak berputar selamanya.
+- **Persistensi shuffle.** Shuffle dari playlist disimpan.
+- **File pembuka.** Argumen file ganda diabaikan.
+
 ## v23.0.0
 
 Penguatan pemutar dan antrean.

@@ -35,6 +35,7 @@ class MainActivity : AudioServiceActivity() {
     // Disk and MediaStore work never runs on the UI thread.
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private var intentChannel: MethodChannel? = null
+    private var scannerChannelRef: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,8 +179,12 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, scannerChannel)
-            .setMethodCallHandler { call, result ->
+        val scanner = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            scannerChannel
+        )
+        scannerChannelRef = scanner
+        scanner.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "areScanGranted" -> result.success(areScanGranted())
                     "requestScanPermission" -> {
@@ -235,6 +240,22 @@ class MainActivity : AudioServiceActivity() {
                     audioObserver = null
                 }
             })
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1002) {
+            // Tell Dart the answer instead of making it poll.
+            scannerChannelRef?.invokeMethod(
+                "scanPermissionResult",
+                areScanGranted(),
+                null
+            )
+        }
     }
 
     private fun audioPermission(): String {

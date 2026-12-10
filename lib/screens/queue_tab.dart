@@ -637,29 +637,6 @@ class PlaylistsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _exportM3u(
-    BuildContext context,
-    List<Track> tracks,
-    String name,
-  ) async {
-    final entries = tracks
-        .map((track) => track.path ?? track.url ?? '')
-        .where((entry) => entry.isNotEmpty);
-    try {
-      final temp = await getTemporaryDirectory();
-      final file = File('${temp.path}/${M3uService.fileNameFor(name)}');
-      await file.writeAsString(M3uService.build(entries));
-      await SharePlus.instance.share(
-        ShareParams(files: <XFile>[XFile(file.path)], subject: name),
-      );
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(strings.importFailed)));
-      }
-    }
-  }
-
   Future<void> _smartDialog(BuildContext context) async {
     final result = await showDialog<({String name, List<SmartRule> rules})>(
       context: context,
@@ -736,94 +713,141 @@ class PlaylistsScreen extends StatelessWidget {
   }
 
   void _openPlaylist(BuildContext context, Playlist playlist, {String? title}) {
-    final byId = <String, Track>{for (final t in state.library) t.id: t};
-    final tracks = playlist.trackIds
-        .map((id) => byId[id])
-        .whereType<Track>()
-        .toList();
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (context) {
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(title ?? playlist.name),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.play_arrow),
-                  tooltip: strings.playAll,
-                  onPressed: tracks.isEmpty
-                      ? null
-                      : () => state.playAllFromPlaylist(playlist),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.shuffle),
-                  tooltip: strings.shuffleAll,
-                  onPressed: tracks.isEmpty
-                      ? null
-                      : () => state.playAllFromPlaylist(
-                          playlist,
-                          shuffleAll: true,
-                        ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.image_outlined),
-                  tooltip: strings.playlistCover,
-                  onPressed: tracks.isEmpty
-                      ? null
-                      : () => state.setPlaylistCover(playlist, tracks.first.id),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.ios_share),
-                  tooltip: strings.exportM3u,
-                  onPressed: tracks.isEmpty
-                      ? null
-                      : () => _exportM3u(context, tracks, playlist.name),
-                ),
-              ],
-            ),
-            body: tracks.isEmpty
-                ? Center(child: Text(strings.emptyPlaylist))
-                : ListView.separated(
-                    itemCount: tracks.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final track = tracks[index];
-                      return ListTile(
-                        leading: CircleAvatar(child: Text('${index + 1}')),
-                        title: Text(
-                          track.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          track.subtitle ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.remove_circle_outline),
-                          tooltip: strings.removeFromPlaylist,
-                          onPressed: () async {
-                            await state.removeFromPlaylist(playlist, track.id);
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                            }
-                          },
-                        ),
-                        onTap: () {
-                          final queueIndex = state.queueIndexOf(track);
-                          if (queueIndex >= 0) {
-                            state.playAt(queueIndex);
-                          }
-                        },
-                      );
+        builder: (context) => _PlaylistDetailScreen(
+          state: state,
+          strings: strings,
+          playlist: playlist,
+          title: title,
+        ),
+      ),
+    );
+  }
+}
+
+/// Playlist contents that refresh in place, so removing a track does not
+/// close the screen.
+class _PlaylistDetailScreen extends StatefulWidget {
+  const _PlaylistDetailScreen({
+    required this.state,
+    required this.strings,
+    required this.playlist,
+    this.title,
+  });
+
+  final AppState state;
+  final AppStrings strings;
+  final Playlist playlist;
+  final String? title;
+
+  @override
+  State<_PlaylistDetailScreen> createState() => _PlaylistDetailScreenState();
+}
+
+class _PlaylistDetailScreenState extends State<_PlaylistDetailScreen> {
+  late List<Track> _tracks = widget.state.tracksOfPlaylist(widget.playlist);
+
+  AppState get state => widget.state;
+  AppStrings get strings => widget.strings;
+
+  void _refresh() {
+    setState(() {
+      _tracks = state.tracksOfPlaylist(widget.playlist);
+    });
+  }
+
+  Future<void> _export(BuildContext context) async {
+    final entries = _tracks
+        .map((track) => track.path ?? track.url ?? '')
+        .where((entry) => entry.isNotEmpty);
+    try {
+      final temp = await getTemporaryDirectory();
+      final file = File(
+        '${temp.path}/${M3uService.fileNameFor(widget.playlist.name)}',
+      );
+      await file.writeAsString(M3uService.build(entries));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          subject: widget.playlist.name,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.exportFailed)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playlist = widget.playlist;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title ?? playlist.name),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.play_arrow),
+            tooltip: strings.playAll,
+            onPressed: _tracks.isEmpty
+                ? null
+                : () => state.playAllFromPlaylist(playlist),
+          ),
+          IconButton(
+            icon: const Icon(Icons.shuffle),
+            tooltip: strings.shuffleAll,
+            onPressed: _tracks.isEmpty
+                ? null
+                : () => state.playAllFromPlaylist(playlist, shuffleAll: true),
+          ),
+          IconButton(
+            icon: const Icon(Icons.image_outlined),
+            tooltip: strings.playlistCover,
+            onPressed: _tracks.isEmpty
+                ? null
+                : () => state.setPlaylistCover(playlist, _tracks.first.id),
+          ),
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: strings.exportM3u,
+            onPressed: _tracks.isEmpty ? null : () => _export(context),
+          ),
+        ],
+      ),
+      body: _tracks.isEmpty
+          ? Center(child: Text(strings.emptyPlaylist))
+          : ListView.separated(
+              itemCount: _tracks.length,
+              separatorBuilder: (context, index) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final track = _tracks[index];
+                return ListTile(
+                  leading: CircleAvatar(child: Text('${index + 1}')),
+                  title: Text(
+                    track.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    track.subtitle ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.remove_circle_outline),
+                    tooltip: strings.removeFromPlaylist,
+                    onPressed: () async {
+                      await state.removeFromPlaylist(playlist, track.id);
+                      _refresh();
                     },
                   ),
-          );
-        },
-      ),
+                  onTap: () => state.playOrStart(track, context: _tracks),
+                );
+              },
+            ),
     );
   }
 }

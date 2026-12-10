@@ -253,6 +253,12 @@ class AppStrings {
       isId ? 'Gagal membaca playlist.' : 'Could not read the playlist.';
   String get importedPlaylist =>
       isId ? 'Playlist diimpor.' : 'Playlist imported.';
+  String get exportFailed =>
+      isId ? 'Gagal membagikan file.' : 'Could not share the file.';
+  String get backupImportFailed =>
+      isId ? 'File cadangan tidak valid.' : 'That is not a valid backup file.';
+  String get actionFailed =>
+      isId ? 'Aksi gagal. Coba lagi.' : 'Action failed. Try again.';
   String get globalSearch => isId ? 'Cari semua' : 'Search everything';
   String get searchAllHint => isId
       ? 'Lagu, album, artis, playlist, riwayat'

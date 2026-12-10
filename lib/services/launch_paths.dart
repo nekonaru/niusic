@@ -20,6 +20,7 @@ const Set<String> audioExtensions = <String>{
 /// `--enable-dart-profiling` and non-audio paths are ignored.
 List<String> audioLaunchPaths(List<String> args) {
   final out = <String>[];
+  final seen = <String>{};
   for (final arg in args) {
     if (arg.isEmpty || arg.startsWith('-')) {
       continue;
@@ -35,7 +36,9 @@ List<String> audioLaunchPaths(List<String> args) {
     if (!File(arg).existsSync()) {
       continue;
     }
-    out.add(arg);
+    if (seen.add(arg)) {
+      out.add(arg);
+    }
   }
   return out;
 }

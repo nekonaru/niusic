@@ -199,31 +199,30 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
 
   Future<void> _playStation(RadioStation station, AppStrings strings) async {
     final messenger = ScaffoldMessenger.of(context);
+    // Start playback first. The reachability check is advisory only, because
+    // a HEAD request can fail on servers that stream fine over GET.
+    widget.state.playRadioStation(station);
     final reachable = await widget.state.radioService.isStreamReachable(
       station.streamUrl,
     );
-    if (!mounted) return;
-    if (!reachable) {
-      final index = stations.indexWhere(
-        (item) => item.stationUuid == station.stationUuid,
-      );
-      if (index >= 0 && index + 1 < stations.length) {
-        final alternative = stations[index + 1];
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(strings.stationInvalid),
-            action: SnackBarAction(
-              label: strings.tryAnother,
-              onPressed: () => _playStation(alternative, strings),
-            ),
-          ),
-        );
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text(strings.stationInvalid)));
-      }
-      return;
-    }
-    widget.state.playRadioStation(station);
+    if (!mounted || reachable) return;
+    final index = stations.indexWhere(
+      (item) => item.stationUuid == station.stationUuid,
+    );
+    final alternative = index >= 0 && index + 1 < stations.length
+        ? stations[index + 1]
+        : null;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(strings.stationInvalid),
+        action: alternative == null
+            ? null
+            : SnackBarAction(
+                label: strings.tryAnother,
+                onPressed: () => _playStation(alternative, strings),
+              ),
+      ),
+    );
   }
 
   Widget _stationTile(RadioStation station, AppStrings strings) {

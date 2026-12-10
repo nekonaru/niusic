@@ -40,18 +40,24 @@ class _WaveformBarState extends State<_WaveformBar> {
 
   Future<void> _load() async {
     final track = widget.track;
-    final path = track?.path;
+    // Downloaded tracks are local files too, stored at downloadPath.
+    final path = track?.path ?? track?.downloadPath;
     if (track == null || path == null || !Platform.isAndroid) {
       return;
     }
+    final requestedId = track.id;
     try {
       final tmp = await getTemporaryDirectory();
-      final waveFile = File('${tmp.path}/niusic_${track.id}.wave');
+      // Track ids contain ':' and path separators, which are invalid in a
+      // file name. Sanitize before using them in the cache path.
+      final safe = track.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final waveFile = File('${tmp.path}/niusic_$safe.wave');
       final done = await JustWaveform.extract(
         audioInFile: File(path),
         waveOutFile: waveFile,
       ).firstWhere((p) => p.waveform != null);
-      if (!mounted) return;
+      // The user may have switched tracks while extraction was running.
+      if (!mounted || widget.track?.id != requestedId) return;
       setState(() => _data = done.waveform!.data);
     } catch (e) {
       debugPrint('waveform extraction failed: $e');

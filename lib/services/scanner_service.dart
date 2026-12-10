@@ -51,17 +51,40 @@ class ScannerService {
     }
   }
 
-  /// Asks the OS for read access to audio files. Returns immediately.
+  ScannerService() {
+    // The native side reports the answer to the permission dialog.
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'scanPermissionResult' &&
+          !_permissionController.isClosed) {
+        _permissionController.add(call.arguments == true);
+      }
+      return null;
+    });
+  }
+
+  final StreamController<bool> _permissionController =
+      StreamController<bool>.broadcast();
+
+  /// Emits once when the user answers the media permission dialog.
+  Stream<bool> get permissionResults => _permissionController.stream;
+
+  Future<void> dispose() => _permissionController.close();
+
+  /// Asks the OS for read access to audio files.
   ///
-  /// The result of the request is asynchronous; callers should re-check
-  /// [areScanGranted] afterwards.
-  Future<void> requestScanPermission() async {
+  /// Returns true when access was already granted, so no dialog appears and
+  /// [permissionResults] will not emit. Otherwise subscribe to
+  /// [permissionResults] before calling this to learn the answer.
+  Future<bool> requestScanPermission() async {
     try {
-      await _channel.invokeMethod<bool>('requestScanPermission');
+      return await _channel.invokeMethod<bool>('requestScanPermission') ??
+          false;
     } on MissingPluginException {
       // Not supported on this platform.
+      return false;
     } on PlatformException {
       // Keep going; the UI can still offer a retry.
+      return false;
     }
   }
 

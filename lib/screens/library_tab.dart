@@ -101,9 +101,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       state.librarySort,
       state.historyIds,
     );
-    final queueIndexById = <String, int>{
-      for (var i = 0; i < state.queue.length; i++) state.queue[i].id: i,
-    };
     return Column(
       children: [
         Padding(
@@ -282,11 +279,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
-                    return _libraryTile(
-                      filtered[index],
-                      context,
-                      queueIndexById,
-                    );
+                    return _libraryTile(filtered[index], context, filtered);
                   },
                 )
               : ListView.separated(
@@ -296,7 +289,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   separatorBuilder: (context, index) =>
                       const SizedBox(height: 4),
                   itemBuilder: (context, index) =>
-                      _libraryTile(filtered[index], context, queueIndexById),
+                      _libraryTile(filtered[index], context, filtered),
                 ),
         ),
       ],
@@ -373,14 +366,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
             },
           ),
           children: children.map((track) {
-            final queueIndex = state.queueIndexOf(track);
             return ListTile(
               dense: true,
               title: Text(track.title),
               subtitle: Text(track.subtitle ?? ''),
-              onTap: () {
-                if (queueIndex >= 0) state.playAt(queueIndex);
-              },
+              onTap: () => state.playOrStart(track, context: children),
             );
           }).toList(),
         );
@@ -388,14 +378,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Widget _libraryTile(
-    Track track,
-    BuildContext context,
-    Map<String, int> queueIndexById,
-  ) {
+  Widget _libraryTile(Track track, BuildContext context, List<Track> source) {
     final state = widget.state;
     final theme = Theme.of(context);
-    final queueIndex = queueIndexById[track.id] ?? -1;
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -464,8 +449,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         onTap: () {
           if (_selecting) {
             _toggleSelection(track.id);
-          } else if (queueIndex >= 0) {
-            state.playAt(queueIndex);
+          } else {
+            state.playOrStart(track, context: source);
           }
         },
         onLongPress: () => _toggleSelection(track.id),
