@@ -1,5 +1,18 @@
 # Changelog
 
+## v30.0.0
+
+Polesan akhir.
+
+### Peningkatan
+
+- **Pencarian lebih luas.** Pencarian perpustakaan kini mencocokkan artis, album, dan genre, bukan hanya judul.
+- **Timer tidur bertahan setelah restart.** Timer yang berjalan dipulihkan dengan sisa waktu, termasuk jendela fade.
+
+### Perbaikan bug
+
+- **Penamaan playlist.** Tambah ke playlist tidak lagi membuat playlist kedua bernama Favorites saat belum ada playlist.
+
 ## v29.0.0
 
 Kontrol tata letak Home.

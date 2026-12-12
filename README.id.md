@@ -73,7 +73,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 |---------|-------------|
 | **Scan otomatis** | Di Android, Niusic memindai perangkat otomatis dan menangkap file baru secara real time. Tidak perlu tambah manual. |
 | **Impor audio** | Pilih beberapa file audio lewat file picker sistem. |
-| **Pencarian** | Filter perpustakaan berdasarkan judul. |
+| **Pencarian** | Filter perpustakaan berdasarkan judul, artis, album, atau genre. |
 | **Urutan** | Urutkan berdasarkan nama, artis, durasi, atau terakhir diputar. |
 | **Multi-pilih** | Tekan lama untuk memilih banyak lagu lalu antrekan, favoritkan, atau masukkan ke playlist. |
 | **Detail** | Detail lagu: sumber, durasi, jumlah putar, path lokal, dan aksi. |
@@ -148,7 +148,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | Fitur | Deskripsi |
 |---------|-------------|
 | **Playlist** | Buat, ganti nama, hapus, seret untuk mengurutkan, dan putar semua atau acak. |
-| **Timer tidur** | Jeda setelah waktu tertentu, dengan fade out volume yang lembut. |
+| **Timer tidur** | Jeda setelah waktu tertentu, dengan fade out volume yang lembut. Timer bertahan setelah restart. |
 | **Wawasan perpustakaan** | Tampilan artis dan album, filter, smart playlist, pembersihan duplikat, backup dan restore. |
 | **Pembaruan antrean** | Simpan antrean sebagai playlist dan bersihkan seluruhnya. |
 | **Pembuat smart playlist** | Buat playlist dari aturan pada judul, artis, album, genre, tahun, durasi, terunduh, atau favorit. |

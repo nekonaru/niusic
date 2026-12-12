@@ -73,7 +73,7 @@ Niusic is a hybrid music player for Android and Windows: one Flutter codebase th
 |---------|-------------|
 | **Auto scan** | On Android, Niusic scans the device for music files automatically and picks up new files in real time. No manual add needed. |
 | **Import audio** | Pick multiple audio files with the system file picker. |
-| **Search** | Filter the library by title text. |
+| **Search** | Filter the library by title, artist, album, or genre. |
 | **Sort** | Sort by name, artist, duration, or last played. |
 | **Multi-select** | Long press to select tracks for queue, Favorites, or playlist actions. |
 | **Details** | Track details: source, duration, play count, local path, and actions. |
@@ -148,7 +148,7 @@ Niusic is a hybrid music player for Android and Windows: one Flutter codebase th
 | Feature | Description |
 |---------|-------------|
 | **Playlists** | Create, rename, delete, drag to reorder, and play all or shuffle. |
-| **Sleep timer** | Pause after a set time, with optional gentle volume fade out. |
+| **Sleep timer** | Pause after a set time, with optional gentle volume fade out. The timer survives a restart. |
 | **Library insights** | Artists and Albums views, filters, smart playlists, duplicate cleanup, backup and restore. |
 | **Queue updates** | Save the queue as a playlist and clear it entirely. |
 | **Smart playlist builder** | Create playlists from rules on title, artist, album, genre, year, duration, downloaded, or favorite. |

@@ -1,5 +1,18 @@
 # Changelog
 
+## v30.0.0
+
+Final polish.
+
+### Improvements
+
+- **Search covers more.** Library search now matches artist, album, and genre, not only titles.
+- **Sleep timer survives restarts.** A running timer is restored with the remaining time, including the fade window.
+
+### Bug fixes
+
+- **Playlist naming.** Add to playlist no longer creates a second playlist named Favorites when none exist.
+
 ## v29.0.0
 
 Home layout control.

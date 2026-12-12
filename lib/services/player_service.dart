@@ -26,6 +26,7 @@ import 'library_sort.dart';
 import 'lyrics_service.dart';
 import 'playback_queue.dart';
 import 'save_coalescer.dart';
+import 'sleep_timer.dart';
 import 'smart_playlist.dart';
 import 'radio_service.dart';
 import 'scanner_service.dart';
@@ -94,6 +95,7 @@ const String _keyStorageCap = 'storage_cap_mb';
 const String _keyHighContrast = 'high_contrast';
 const String _keyHiddenHome = 'home_hidden_sections';
 const String _keyHomeOrder = 'home_section_order';
+const String _keySleepDeadline = 'sleep_deadline_ms';
 const String _keyAutoDownloadFav = 'auto_download_favorites';
 const String _keyThemeFromArt = 'theme_from_art';
 const String _keySleepUntilEnd = 'sleep_until_end';
@@ -614,14 +616,19 @@ class AppState extends ChangeNotifier {
     return playlist.trackIds.map((id) => byId[id]).whereType<Track>().toList();
   }
 
+  /// Matches title, artist, album, and genre, so typing an artist or album
+  /// name finds its songs too.
   List<Track> searchLibrary(String query) {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) {
       return library;
     }
-    return library
-        .where((t) => (_lowerTitles[t.id] ?? '').contains(needle))
-        .toList();
+    return library.where((t) {
+      return (_lowerTitles[t.id] ?? '').contains(needle) ||
+          (t.author ?? '').toLowerCase().contains(needle) ||
+          (t.album ?? '').toLowerCase().contains(needle) ||
+          (t.genre ?? '').toLowerCase().contains(needle);
+    }).toList();
   }
 
   Future<SharedPreferences> _getPrefs() async {
@@ -728,6 +735,18 @@ class AppState extends ChangeNotifier {
           ..addAll((jsonDecode(hiddenHomeRaw) as List).whereType<String>());
       } catch (_) {
         hiddenHomeSections.clear();
+      }
+    }
+    final savedSleep = prefs.getInt(_keySleepDeadline);
+    if (savedSleep != null) {
+      final deadline = DateTime.fromMillisecondsSinceEpoch(savedSleep);
+      if (deadline.isAfter(DateTime.now())) {
+        // Restore a sleep timer that was running before the app restarted.
+        sleepDeadline = deadline;
+        sleepMinutes = remainingSleepMinutes(deadline, DateTime.now());
+        _armSleepTimers();
+      } else {
+        await prefs.remove(_keySleepDeadline);
       }
     }
     final homeOrderRaw = prefs.getString(_keyHomeOrder);
@@ -3065,27 +3084,61 @@ class AppState extends ChangeNotifier {
     sleepMinutes = minutes;
     if (minutes != null && minutes > 0) {
       sleepDeadline = DateTime.now().add(Duration(minutes: minutes));
-      if (sleepFade && minutes > 1) {
-        _fadeTimer = Timer(
-          Duration(seconds: minutes * 60 - 10),
-          _startSleepFade,
-        );
-      }
-      _sleepTimer = Timer(Duration(minutes: minutes), () {
-        if (isPlaying) {
-          unawaited(player.pause());
-        }
-        sleepMinutes = null;
-        sleepDeadline = null;
-        // Restore the user's volume after the fade out.
-        unawaited(player.setVolume(volume));
-        notifyListeners();
-      });
+      _armSleepTimers();
+      unawaited(_saveSleepDeadline());
     } else {
       sleepDeadline = null;
+      unawaited(_saveSleepDeadline());
       unawaited(player.setVolume(volume));
     }
     notifyListeners();
+  }
+
+  /// (Re)arms the timers from [sleepDeadline]. Called when the user sets a
+  /// timer and when a saved deadline is restored after a restart.
+  void _armSleepTimers() {
+    final deadline = sleepDeadline;
+    if (deadline == null) {
+      return;
+    }
+    final now = DateTime.now();
+    final remaining = deadline.difference(now);
+    if (remaining <= Duration.zero) {
+      _finishSleepTimer();
+      return;
+    }
+    sleepMinutes = remainingSleepMinutes(deadline, now);
+    if (sleepFade && remaining > const Duration(seconds: 10)) {
+      _fadeTimer = Timer(
+        remaining - const Duration(seconds: 10),
+        _startSleepFade,
+      );
+    } else if (sleepFade && shouldStartFade(deadline, now)) {
+      _startSleepFade();
+    }
+    _sleepTimer = Timer(remaining, _finishSleepTimer);
+  }
+
+  void _finishSleepTimer() {
+    if (isPlaying) {
+      unawaited(player.pause());
+    }
+    sleepMinutes = null;
+    sleepDeadline = null;
+    // Restore the user's volume after the fade out.
+    unawaited(player.setVolume(volume));
+    unawaited(_saveSleepDeadline());
+    notifyListeners();
+  }
+
+  Future<void> _saveSleepDeadline() async {
+    final prefs = await _getPrefs();
+    final deadline = sleepDeadline;
+    if (deadline == null) {
+      await prefs.remove(_keySleepDeadline);
+    } else {
+      await prefs.setInt(_keySleepDeadline, deadline.millisecondsSinceEpoch);
+    }
   }
 
   void _startSleepFade() {

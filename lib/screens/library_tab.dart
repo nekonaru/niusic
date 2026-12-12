@@ -476,7 +476,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _addToPlaylist(Track track) async {
     final state = widget.state;
     if (state.playlists.isEmpty) {
-      final playlist = await state.createPlaylist('Favorites');
+      // Never call it "Favorites": the pinned Favorites playlist has its own
+      // identity, and a duplicate name would confuse the two.
+      final playlist = await state.createPlaylist(widget.strings.newPlaylist);
       await state.addToPlaylist(playlist, track);
       return;
     }
