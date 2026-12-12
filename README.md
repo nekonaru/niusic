@@ -1,16 +1,15 @@
 <div align="center">
+  <img src="assets/niusic-mark.png" alt="Niusic logo" width="120" />
+  <h1>Niusic: Local and Online Music Player</h1>
+  <p><b>Play local and online music on Android and Windows with library, queue, playlists,<br/>
+  YouTube search, downloads, lyrics, and radio. No account.</b></p>
 
-<img src="assets/niusic-mark.png" alt="Niusic logo" width="120" />
-
-<h1>Niusic: Local and Online Music Player</h1>
-<p><b>Play local and online music on Android and Windows (Flutter) with library, queue, playlists, YouTube search, downloads, lyrics, and radio. No account.</b></p>
-
-<a href="https://github.com/nekonaru/niusic/releases"><img src="https://img.shields.io/github/v/nekonaru/niusic?style=flat-square" alt="Release" /></a>
-<a href="https://github.com/nekonaru/niusic/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nekonaru/niusic/ci.yml?style=flat-square" alt="CI" /></a>
-<img src="https://img.shields.io/badge/language-Flutter-02569B?style=flat-square" alt="Flutter" />
-<img src="https://img.shields.io/badge/platform-Android%20%7C%20Windows-000000?style=flat-square" alt="Platform" />
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License" /></a>
-
+  <a href="https://github.com/nekonaru/niusic/releases"><img src="https://img.shields.io/github/v/release/nekonaru/niusic?style=flat-square&color=blue" alt="Release" /></a>
+  <a href="https://github.com/nekonaru/niusic/actions/workflows/ci.yml"><img src="https://github.com/nekonaru/niusic/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Windows-000000?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
+  <img src="https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square" alt="Status" />
 </div>
 
 <br />
@@ -18,7 +17,7 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 > [!NOTE]
-> Niusic plays your local files offline and streams YouTube videos online when you use the Stream tab. On Android 13+ it asks once for access to music files at first launch so it can scan your songs, and it asks for notification permission only from Settings.
+> Niusic plays your local files offline and streams online music when you use the Stream tab. On Android 13+ it asks once for access to music files at first launch, and for notification permission when you first play something so the playback controls can appear.
 
 ---
 
@@ -30,6 +29,7 @@
 - [Installation](#installation)
 - [Usage](#usage)
 - [Display Language](#display-language)
+- [Data Sources](#data-sources)
 - [Project Structure](#project-structure)
 - [Development](#development)
 - [Testing](#testing)
@@ -44,7 +44,7 @@
 
 ## About
 
-Niusic is a local-first music player for Android and Windows. One Flutter codebase builds both apps. The app reads audio files from your device, keeps the library on the device, and plays them offline. Release builds use minified APKs and a zipped Windows exe.
+Niusic is a hybrid music player for Android and Windows: one Flutter codebase that plays your local files offline and streams online music when you want it. It scans your device library, keeps everything on the device, and adds YouTube search, internet radio, synced lyrics, downloads, and a listening dashboard. Local playback never needs a connection, and online features degrade one by one instead of blocking the app. Release builds use minified APKs and a zipped Windows exe.
 
 > _"Your music stays on your device."_
 
@@ -62,6 +62,10 @@ Niusic is a local-first music player for Android and Windows. One Flutter codeba
 | **Queue** | Play the full library as a queue, in order. |
 | **Waveform seek bar** | Android shows a real waveform under the playhead for local files. |
 | **Equalizer** | Five bands in decibels, plus a loudness enhancer. Android only. |
+| **Advanced playback** | Resume position, intro and outro skip, buffer presets, A-B loop, focus mode, end action. |
+| **Speed and pitch** | Playback speed from 0.5x to 2.0x, pitch control, and skip silence. |
+| **Gapless option** | Local queues can play without gaps between tracks. Opt-in in Settings. |
+| **Media session recovery** | The media notification is re-published after the app resumes. |
 
 ### Library
 
@@ -76,6 +80,10 @@ Niusic is a local-first music player for Android and Windows. One Flutter codeba
 | **Most played** | See your most played tracks with play counts on Home. Kept on the device. |
 | **Favorites** | Heart a track from the Library or Now Playing. Favorites are pinned in Playlists. |
 | **History** | Keep the last 100 played tracks on the device. |
+| **Artists and albums** | Every artist and album has its own page with artwork, totals, and play, shuffle, or favorite all. |
+| **Folder browser** | Group local tracks by their directory in the Library view. |
+| **Extended tags** | Edit genre, album artist, year, and track number besides title, artist, and album. |
+| **Global search** | Search songs, albums, artists, playlists, and history from one bar. |
 
 ### Streaming
 
@@ -104,6 +112,37 @@ Niusic is a local-first music player for Android and Windows. One Flutter codeba
 | **Live internet radio** | Browse community stations from radio-browser.info and play them live. |
 | **Favorites** | Pinned playlist with heart buttons in Library, playlists, and Now Playing. Kept on the device. |
 
+### Online Discovery
+
+| Feature | Description |
+|---------|-------------|
+| **Artist page** | Open the author of a search result to see local tracks and the online channel. |
+| **Related tracks** | See similar tracks from Now Playing with play and queue actions. |
+| **Search history** | Recent queries as chips you can reuse, delete one by one, or clear. |
+| **Invidious fallback** | If every Piped instance fails, search falls back to Invidious mirrors. |
+| **Station details** | Country, codec, bitrate, votes, tags, homepage, and similar stations for any radio station. |
+
+### Lyrics
+
+| Feature | Description |
+|---------|-------------|
+| **Synced lyrics** | Timed lyrics highlight the current line and scroll with the song. Tap a line to seek. |
+| **Karaoke mode** | Full-screen view of the current and next line. |
+| **Lyrics offset** | Shift synced lyrics by 0.5 seconds, saved per track. |
+| **Lyrics editing** | Edit synced or plain lyrics by hand, cached for next time. |
+| **Share lyrics** | Share the lyrics text together with the track title. |
+| **Lyrics fallback** | lyrics.ovh is used for plain lyrics when LRCLIB has none. |
+
+### Downloads and Offline
+
+| Feature | Description |
+|---------|-------------|
+| **Download album or playlist** | Download every track of a collection or playlist in one tap. |
+| **Download queue** | Downloads run one at a time with live progress. One failure does not stop the next. |
+| **Auto-download favorites** | Optionally download online tracks when they are added to Favorites. |
+| **Storage limit** | A configurable cap that evicts the least recently played downloads. |
+| **Export downloads** | Share downloaded files, or copy them to a folder on desktop. |
+
 ### Organization
 
 | Feature | Description |
@@ -112,7 +151,29 @@ Niusic is a local-first music player for Android and Windows. One Flutter codeba
 | **Sleep timer** | Pause after a set time, with optional gentle volume fade out. |
 | **Library insights** | Artists and Albums views, filters, smart playlists, duplicate cleanup, backup and restore. |
 | **Queue updates** | Save the queue as a playlist and clear it entirely. |
+| **Smart playlist builder** | Create playlists from rules on title, artist, album, genre, year, duration, downloaded, or favorite. |
+| **M3U import and export** | Import an M3U or M3U8 file as a playlist, and export any playlist for other players. |
+| **Queue tabs and undo** | Queue and History tabs, undo for removed tracks, and clear history. |
 | **Settings** | Switch language, theme, accent, volume, playback speed, equalizer, and clear local data. |
+
+### Appearance and Accessibility
+
+| Feature | Description |
+|---------|-------------|
+| **Themes** | Light, dark, or follow system, plus four accents or the system wallpaper color on Android. |
+| **High contrast** | An accessibility option that builds the color scheme at maximum contrast. |
+| **Text size and car mode** | Scale the interface text, or use a larger layout while driving. |
+| **Reduce motion** | Shortens animations across the app. |
+| **Customizable Home** | Show, hide, and reorder every Home section. |
+| **Custom EQ presets** | Save the current band gains as a named preset. |
+
+### System Integration
+
+| Feature | Description |
+|---------|-------------|
+| Android | Media notification with a Favorite action, home screen widgets with artwork, file open and share intents, Quick Settings tile, Android Auto media declaration. |
+| Windows | File open through arguments ("Open with" or dropping a file on the exe), hardware media keys, desktop drag and drop. |
+| Both | Keyboard shortcuts, background playback on Android, local-only data. |
 
 ---
 
@@ -151,7 +212,7 @@ Niusic is a local-first music player for Android and Windows. One Flutter codeba
 5. Open Niusic and pick your music files.
 
 > [!IMPORTANT]
-> On Android, allow the file picker to read the audio files you choose. Niusic needs no other permission.
+> On Android, allow the file picker to read the audio files you choose, and allow the music scan permission when asked. Niusic needs no other permission.
 
 ### Option B: Build from source (for development / to read or change the code)
 
@@ -205,18 +266,20 @@ flutter build apk --release --split-per-abi
 2. Allow access to music files when Android asks. Your songs appear as Niusic scans. No import step is needed.
 3. Or tap Add music on the Home tab to pick specific files.
 4. Tap a track in the Library to play it.
+5. Allow notifications when the first track starts, so the playback controls appear.
 
 > [!NOTE]
 > Niusic stores file paths, playlists, history, and settings on this device only. It does not copy or upload your audio files.
 
 ### Everyday use
 
-- **Home:** See recent tracks, the daily chart, and add more music.
-- **Library:** Search and play the full library. New files appear automatically. Sort by name, artist, duration, or last played.
+- **Home:** See the current track, daily mix, continue listening, recently added, the daily chart, and downloads. Show, hide, and reorder these sections in Settings.
+- **Library:** Search and play the full library. Switch between songs, artists, albums, and folders. New files appear automatically. Sort by name, artist, duration, or last played.
 - **Stream:** Search online, tap to play, or add to queue or a playlist. Open the Radio pill to browse community radio.
-- **Playlists:** Create a playlist, then add tracks from the Library menu. Favorites sit at the top.
-- **Settings:** Change language, theme, accent, volume, playback speed, equalizer, or clear local data.
+- **Playlists:** Create a playlist or a smart playlist, then add tracks from the Library menu. Favorites sit at the top.
+- **Settings:** Change language, theme, accent, volume, playback speed, equalizer, downloads, or clear local data.
 - **Mini player:** Tap the bottom track bar to open the full player.
+- **Search everything:** Tap the search icon in the app bar to search tracks, albums, artists, playlists, and history at once.
 
 ---
 
@@ -228,21 +291,43 @@ flutter build apk --release --split-per-abi
 
 ---
 
+## Data Sources
+
+Niusic only goes online for the features you use. All sources are public and key-free.
+
+| Purpose | Source |
+|---------|--------|
+| YouTube search, channels, playlists, related tracks | Piped instances, with Invidious mirrors as fallback |
+| Online audio | YouTube via Googlevideo |
+| Daily chart | Deezer |
+| Internet radio directory | radio-browser.info |
+| Lyrics | LRCLIB, with lyrics.ovh as fallback |
+
+> [!NOTE]
+> These are public services, so they can be slow or unavailable at times. Every online screen shows a Retry button, and local playback keeps working.
+
+---
+
 ## Project Structure
 
 ```
 niusic
-├── assets     # Niusic mark (SVG master and PNG header)
+├── assets              # Niusic mark
 ├── lib
-│   ├── l10n     # English and Indonesian UI strings
-│   ├── models   # Track and Playlist models
-│   ├── screens  # Home, Library, Playlists, Settings, Now Playing
-│   └── services # Playback, on-device storage, device music scanner
-├── test         # Unit and widget tests
-├── android      # Android app shell
-├── windows      # Windows app shell
-├── README.md    # English documentation
-└── README.id.md # Indonesian documentation
+│   ├── main.dart       # app shell, navigation, keyboard shortcuts, drop target
+│   ├── l10n            # English and Indonesian UI strings
+│   ├── models          # Track, Playlist, SmartRule, Lyrics, RadioStation, VideoResult
+│   ├── screens         # screens split into part files (library, home, stream, player, ...)
+│   ├── services        # playback, library, downloads, scanner, online services, persistence
+│   └── ui              # theme, design tokens, responsive helpers, keyboard shortcuts
+├── android             # Android shell: scanner, widgets, tile, intents
+├── windows             # Windows runner
+├── test                # unit and widget tests
+├── .github/workflows   # CI and release pipelines
+├── CHANGELOG.md        # English changelog
+├── CHANGELOG.id.md     # Indonesian changelog
+├── README.md           # documentation (English)
+└── README.id.md        # documentation (Bahasa Indonesia)
 ```
 
 ---
@@ -283,7 +368,7 @@ Lint config lives in `analysis_options.yaml` with `prefer_single_quotes` and `so
 
 ## Security
 
-Niusic stores only local data on the device: file paths, playlist entries, history, language, theme, and volume. It has no backend, no account, and no analytics. Online search talks only to public Piped instances over HTTPS and online playback streams from Googlevideo over HTTPS. No API keys or tokens are stored.
+Niusic stores only local data on the device: file paths, playlist entries, history, language, theme, and volume. It has no backend, no account, and no analytics. Online features talk only to the public services listed above over HTTPS. No API keys or tokens are stored, and the app ships no secrets.
 
 > [!NOTE]
 > Report a vulnerability through GitHub Issues. See [`SECURITY.md`](SECURITY.md). Do not include secrets or personal data.
@@ -305,19 +390,19 @@ CI runs on push to `main` and on `v*` tags. A release is created only after CI i
 
 <details><summary><b>Does Niusic need internet?</b></summary>
 
-Local playback works offline. Online search and playback need internet.
+Local playback works offline. Online search, streaming, radio, and lyrics need internet. Both live side by side, so one failing does not block the other.
 
 </details>
 
 <details><summary><b>Where is my data stored?</b></summary>
 
-On your device, with SharedPreferences. There is no sync and no account.
+On your device. Settings and metadata in shared preferences, downloads and imported files in the app documents folder. There is no sync and no account.
 
 </details>
 
 <details><summary><b>Can I stream music?</b></summary>
 
-Yes. Open the Stream tab, search, and tap a result to play it online.
+Yes. Open the Stream tab, search, and tap a result to play it online. You can also queue it or save it to a playlist.
 
 </details>
 
@@ -344,7 +429,7 @@ Formats your device playback engine supports, such as MP3, M4A, WAV, and OGG. Us
 
 ## Disclaimer
 
-Niusic plays files you already own or have on your device. You are responsible for the music files you add and play. Niusic does not provide, host, or redistribute music.
+Niusic plays files you already own or have on your device. You are responsible for the music files you add and play. Niusic does not provide, host, or redistribute music. It is not affiliated with YouTube, Deezer, radio-browser.info, LRCLIB, or lyrics.ovh.
 
 ---
 
