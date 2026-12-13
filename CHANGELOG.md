@@ -1,5 +1,13 @@
 # Changelog
 
+## v33.0.0
+
+Path identity.
+
+### Bug fixes
+
+- **Duplicate local files.** The same file opened with a different spelling (letter case or separators) is no longer added to the library twice. Found by a runtime test of opening a file through Windows arguments.
+
 ## v32.0.0
 
 Icon polish.

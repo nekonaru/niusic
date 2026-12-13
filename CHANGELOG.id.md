@@ -1,5 +1,13 @@
 # Changelog
 
+## v33.0.0
+
+Identitas path.
+
+### Perbaikan bug
+
+- **File lokal ganda.** File yang sama dibuka dengan ejaan path berbeda (huruf besar kecil atau pemisah) tidak lagi masuk ke perpustakaan dua kali. Ditemukan lewat uji runtime membuka file dari argumen Windows.
+
 ## v32.0.0
 
 Polesan ikon.

@@ -1640,7 +1640,10 @@ class AppState extends ChangeNotifier {
       if (path.isEmpty || !await File(path).exists()) {
         continue;
       }
-      final existing = library.where((t) => t.path == path).toList();
+      final key = normalizeLocalPath(path);
+      final existing = library
+          .where((t) => t.path != null && normalizeLocalPath(t.path!) == key)
+          .toList();
       if (existing.isNotEmpty) {
         tracks.add(existing.first);
         continue;
@@ -1664,16 +1667,26 @@ class AppState extends ChangeNotifier {
 
   Future<void> addPaths(List<String> paths) async {
     final existing = library.map((t) => t.id).toSet();
+    // Path spelling can differ (case, separators, 8.3 names) for one file.
+    final existingPaths = library
+        .map((t) => t.path)
+        .whereType<String>()
+        .map(normalizeLocalPath)
+        .toSet();
     var added = false;
     for (final path in paths) {
       final id = 'local:$path';
-      if (!existing.contains(id)) {
-        final track = Track.fromPath(path);
-        library.add(track);
-        _libraryIndex[track.id] = library.length - 1;
-        _lowerTitles[track.id] = track.title.toLowerCase();
-        added = true;
+      if (existing.contains(id) ||
+          existingPaths.contains(normalizeLocalPath(path))) {
+        continue;
       }
+      final track = Track.fromPath(path);
+      library.add(track);
+      existing.add(id);
+      existingPaths.add(normalizeLocalPath(path));
+      _libraryIndex[track.id] = library.length - 1;
+      _lowerTitles[track.id] = track.title.toLowerCase();
+      added = true;
     }
     if (added) {
       await _saveLibrary();

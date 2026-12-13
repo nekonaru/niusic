@@ -9,7 +9,12 @@ class MergeResult {
   final int pruned;
 }
 
-String _normalize(String path) => path.replaceAll('\\', '/').toLowerCase();
+/// Case- and separator-insensitive key for a local file path. Windows treats
+/// `C:\Music\A.mp3` and `c:/music/a.mp3` as the same file.
+String normalizeLocalPath(String path) =>
+    path.replaceAll('\\', '/').toLowerCase();
+
+String _normalize(String path) => normalizeLocalPath(path);
 
 /// Merges scanned device audio into [library].
 ///
