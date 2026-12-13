@@ -1,5 +1,13 @@
 # Changelog
 
+## v35.0.0
+
+Close to tray.
+
+### New features
+
+- **Close to tray on Windows.** Closing the window keeps Niusic running in the notification area. Double-click the tray icon to show it again, or use the menu for Show, Play/pause, Next track, and Quit.
+
 ## v34.0.0
 
 Real Windows media keys.

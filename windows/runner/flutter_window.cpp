@@ -8,8 +8,20 @@
 #include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "resource.h"
 
 namespace {
+
+constexpr UINT kTrayCallbackMessage = WM_APP + 1;
+constexpr UINT kTrayIconId = 1;
+constexpr UINT kMenuShow = 1001;
+constexpr UINT kMenuPlayPause = 1002;
+constexpr UINT kMenuNext = 1003;
+constexpr UINT kMenuQuit = 1004;
+
+// APPCOMMAND_MEDIA_* values from winuser.h.
+constexpr int kAppCommandNextTrack = 11;
+constexpr int kAppCommandPlayPause = 14;
 
 // The window remembers its size and position between launches. The file lives
 // in %APPDATA%\niusic so it works for the portable exe and for a copied build.
@@ -106,6 +118,7 @@ bool FlutterWindow::OnCreate() {
   // Resize before the controller is created so the first frame already has
   // the restored size.
   RestoreWindowPlacement(GetHandle());
+  CreateTrayIcon(GetHandle());
 
   RECT frame = GetClientArea();
 
@@ -133,11 +146,67 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  RemoveTrayIcon();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
 
   Win32Window::OnDestroy();
+}
+
+bool FlutterWindow::CreateTrayIcon(HWND hwnd) {
+  tray_icon_.cbSize = sizeof(NOTIFYICONDATAW);
+  tray_icon_.hWnd = hwnd;
+  tray_icon_.uID = kTrayIconId;
+  tray_icon_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+  tray_icon_.uCallbackMessage = kTrayCallbackMessage;
+  tray_icon_.hIcon =
+      LoadIconW(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+  wcscpy_s(tray_icon_.szTip, L"Niusic");
+  tray_active_ = Shell_NotifyIconW(NIM_ADD, &tray_icon_) == TRUE;
+  return tray_active_;
+}
+
+void FlutterWindow::RemoveTrayIcon() {
+  if (tray_active_) {
+    Shell_NotifyIconW(NIM_DELETE, &tray_icon_);
+    tray_active_ = false;
+  }
+}
+
+void FlutterWindow::ShowTrayMenu(HWND hwnd) {
+  HMENU menu = CreatePopupMenu();
+  AppendMenuW(menu, MF_STRING, kMenuShow, L"Show Niusic");
+  AppendMenuW(menu, MF_STRING, kMenuPlayPause, L"Play / pause");
+  AppendMenuW(menu, MF_STRING, kMenuNext, L"Next track");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenuW(menu, MF_STRING, kMenuQuit, L"Quit");
+  POINT point;
+  GetCursorPos(&point);
+  // Required so the menu closes when the user clicks elsewhere.
+  SetForegroundWindow(hwnd);
+  const UINT command = TrackPopupMenu(
+      menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, 0, hwnd, nullptr);
+  PostMessage(hwnd, WM_NULL, 0, 0);
+  DestroyMenu(menu);
+  switch (command) {
+    case kMenuShow:
+      ShowWindow(hwnd, SW_SHOW);
+      SetForegroundWindow(hwnd);
+      break;
+    case kMenuPlayPause:
+      SendMessage(hwnd, WM_APPCOMMAND, reinterpret_cast<WPARAM>(hwnd),
+                  MAKELPARAM(0, kAppCommandPlayPause));
+      break;
+    case kMenuNext:
+      SendMessage(hwnd, WM_APPCOMMAND, reinterpret_cast<WPARAM>(hwnd),
+                  MAKELPARAM(0, kAppCommandNextTrack));
+      break;
+    case kMenuQuit:
+      quitting_ = true;
+      DestroyWindow(hwnd);
+      break;
+  }
 }
 
 LRESULT
@@ -160,7 +229,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       break;
     case WM_CLOSE:
       SaveWindowPlacement(hwnd);
+      if (tray_active_ && !quitting_) {
+        // Keep playing in the background. The tray menu can show or quit.
+        ShowWindow(hwnd, SW_HIDE);
+        return 0;
+      }
       break;
+    case kTrayCallbackMessage: {
+      switch (static_cast<UINT>(lparam) & 0xFFFF) {
+        case WM_LBUTTONDBLCLK:
+          ShowWindow(hwnd, SW_SHOW);
+          SetForegroundWindow(hwnd);
+          break;
+        case WM_RBUTTONUP:
+          ShowTrayMenu(hwnd);
+          break;
+      }
+      return 0;
+    }
     case WM_APPCOMMAND: {
       // Hardware media keys arrive here, not as normal key events.
       if (flutter_controller_) {

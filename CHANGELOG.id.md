@@ -1,5 +1,13 @@
 # Changelog
 
+## v35.0.0
+
+Tutup ke tray.
+
+### Fitur baru
+
+- **Tutup ke tray di Windows.** Menutup jendela membuat Niusic tetap berjalan di area notifikasi. Double-click ikon tray untuk menampilkannya lagi, atau pakai menu Show, Play/pause, Next track, dan Quit.
+
 ## v34.0.0
 
 Tombol media Windows yang sungguhan.
