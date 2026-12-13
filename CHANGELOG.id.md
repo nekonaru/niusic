@@ -1,5 +1,16 @@
 # Changelog
 
+## v32.0.0
+
+Polesan ikon.
+
+### Peningkatan
+
+- **Adaptive launcher icon.** Android 8 ke atas kini memakai adaptive icon dengan latar brand, bukan gambar transparan polos.
+- **Ikon bertema.** Android 13 ke atas mendapat layer monokrom, jadi ikon mengikuti tema wallpaper.
+- **Pelat ikon terlihat.** Ikon launcher legacy duduk di latar brand, dan ikon bulat benar benar bulat.
+- **Ikon Windows tajam.** `app_icon.ico` kini berisi tujuh ukuran dari 16 sampai 256 px untuk taskbar, Explorer, dan alt-tab.
+
 ## v31.0.0
 
 Ingatan jendela.

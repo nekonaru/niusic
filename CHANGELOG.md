@@ -1,5 +1,16 @@
 # Changelog
 
+## v32.0.0
+
+Icon polish.
+
+### Improvements
+
+- **Adaptive launcher icon.** Android 8 plus now uses an adaptive icon with the brand background instead of a bare transparent image.
+- **Themed icons.** Android 13 plus gets a monochrome layer, so the icon follows the wallpaper theme.
+- **Visible icon plate.** Legacy launcher icons sit on the brand background, and the round icon is actually round.
+- **Crisp Windows icon.** `app_icon.ico` now contains seven sizes from 16 to 256 px for the taskbar, Explorer, and alt-tab.
+
 ## v31.0.0
 
 Window memory.
