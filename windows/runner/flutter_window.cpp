@@ -247,6 +247,36 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       }
       return 0;
     }
+    case WM_COPYDATA: {
+      // File paths forwarded by a second launch of the exe.
+      const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+      if (data == nullptr || data->dwData != 1 || !flutter_controller_) {
+        break;
+      }
+      const auto* wide = static_cast<const wchar_t*>(data->lpData);
+      const size_t count = data->cbData / sizeof(wchar_t);
+      size_t start = 0;
+      for (size_t i = 0; i <= count; i++) {
+        if (i == count || wide[i] == L'\n' || wide[i] == L'\0') {
+          if (i > start) {
+            const int length = static_cast<int>(i - start);
+            const int utf8_length = WideCharToMultiByte(
+                CP_UTF8, 0, wide + start, length, nullptr, 0, nullptr, nullptr);
+            std::string path(utf8_length, '\0');
+            WideCharToMultiByte(CP_UTF8, 0, wide + start, length, &path[0],
+                                utf8_length, nullptr, nullptr);
+            flutter::MethodChannel<flutter::EncodableValue> channel(
+                flutter_controller_->engine()->messenger(), "niusic/intent",
+                &flutter::StandardMethodCodec::GetInstance());
+            channel.InvokeMethod(
+                "incomingPath",
+                std::make_unique<flutter::EncodableValue>(path));
+          }
+          start = i + 1;
+        }
+      }
+      return TRUE;
+    }
     case WM_APPCOMMAND: {
       // Hardware media keys arrive here, not as normal key events.
       if (flutter_controller_) {

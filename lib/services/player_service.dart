@@ -1028,7 +1028,10 @@ class AppState extends ChangeNotifier {
   /// The native side pushes the copied path after an ACTION_VIEW intent.
   void _listenIncomingAudio() {
     _intentChannel.setMethodCallHandler((call) async {
-      if (call.method == 'incoming' && call.arguments is String) {
+      if ((call.method == 'incoming' || call.method == 'incomingPath') &&
+          call.arguments is String) {
+        // 'incoming' is a copied Android file, 'incomingPath' is a real
+        // Windows path forwarded by a second launch.
         await openExternalFiles(<String>[call.arguments as String]);
       }
     });

@@ -172,7 +172,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | Fitur | Deskripsi |
 |---------|-------------|
 | Android | Notifikasi media dengan aksi Favorit, widget beranda dengan sampul, intent buka dan share file, tile Quick Settings, deklarasi media Android Auto. |
-| Windows | Buka file lewat argumen ("Open with" atau menjatuhkan file ke exe), tombol media hardware, drag and drop desktop, ukuran dan posisi jendela diingat, tutup ke tray dengan menu Show, Play/pause, Next, dan Quit. |
+| Windows | Buka file lewat argumen ("Open with" atau menjatuhkan file ke exe), tombol media hardware, drag and drop desktop, ukuran dan posisi jendela diingat, tutup ke tray dengan menu Show, Play/pause, Next, dan Quit, satu instance yang menerima file dari peluncuran berikutnya. |
 | Keduanya | Shortcut keyboard, pemutaran latar di Android, data lokal saja. |
 
 ---

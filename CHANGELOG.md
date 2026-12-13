@@ -1,5 +1,14 @@
 # Changelog
 
+## v36.0.0
+
+Single instance.
+
+### Improvements
+
+- **One Niusic at a time.** Opening the exe again, including while it is hidden in the tray, focuses the running window instead of starting a second copy.
+- **Files reach the running instance.** A file passed to the second launch is forwarded to the running app, which adds and plays it.
+
 ## v35.0.0
 
 Close to tray.

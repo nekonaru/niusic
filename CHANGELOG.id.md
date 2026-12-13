@@ -1,5 +1,14 @@
 # Changelog
 
+## v36.0.0
+
+Satu instance.
+
+### Peningkatan
+
+- **Satu Niusic saja.** Membuka exe lagi, termasuk saat tersembunyi di tray, memfokuskan jendela yang berjalan, bukan menjalankan salinan kedua.
+- **File sampai ke instance yang berjalan.** File yang dikirim ke peluncuran kedua diteruskan ke aplikasi yang berjalan, lalu ditambahkan dan diputar.
+
 ## v35.0.0
 
 Tutup ke tray.
