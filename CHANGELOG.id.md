@@ -1,5 +1,13 @@
 # Changelog
 
+## v31.0.0
+
+Ingatan jendela.
+
+### Fitur baru
+
+- **Jendela diingat.** Di Windows aplikasi terbuka lagi dengan ukuran dan posisi terakhir. Posisi tersimpan yang jatuh di luar layar setelah monitor berubah diabaikan, dan jendela yang dimaksimalkan tetap menyimpan ukuran normalnya.
+
 ## v30.0.0
 
 Polesan akhir.

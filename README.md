@@ -172,7 +172,7 @@ Niusic is a hybrid music player for Android and Windows: one Flutter codebase th
 | Feature | Description |
 |---------|-------------|
 | Android | Media notification with a Favorite action, home screen widgets with artwork, file open and share intents, Quick Settings tile, Android Auto media declaration. |
-| Windows | File open through arguments ("Open with" or dropping a file on the exe), hardware media keys, desktop drag and drop. |
+| Windows | File open through arguments ("Open with" or dropping a file on the exe), hardware media keys, desktop drag and drop, remembered window size and position. |
 | Both | Keyboard shortcuts, background playback on Android, local-only data. |
 
 ---

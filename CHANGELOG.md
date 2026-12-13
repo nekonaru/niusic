@@ -1,5 +1,13 @@
 # Changelog
 
+## v31.0.0
+
+Window memory.
+
+### New features
+
+- **Remembered window.** On Windows the app reopens with the last size and position. A saved rectangle that would land off-screen after a monitor change is ignored, and a maximized window still saves its normal size.
+
 ## v30.0.0
 
 Final polish.

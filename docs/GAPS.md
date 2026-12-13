@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-12-13. Comparison: Niusic v30.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-12-13. Comparison: Niusic v31.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -30,7 +30,7 @@ Date: 2026-12-13. Comparison: Niusic v30.0.0 against Auralys (Android Kotlin/Met
 - **Crossfade.** Requires a second player and volume transition. Deferred because it touches the stable queue core.
 - **Android Auto browse tree and second home widget.** Need separate platform work and device testing. Deferred.
 - **Custom media notification actions and artwork-derived notification themes.** The audio_service custom action API and dynamic palette extraction need more verification. Deferred.
-- **Windows file association via MSIX and window memory.** Opening files through arguments works. Automatic association needs MSIX packaging, and drag and drop needs a desktop plugin that could not be built locally (the machine lacks Developer Mode for plugin symlinks). Both wait for a machine that can verify them.
+- **Windows file association via MSIX.** Opening files through arguments works. Automatic association needs MSIX packaging that changes the release artifact shape and cannot be verified here.
 - **Golden image tests.** Need baseline images captured on target devices. Deferred until CI can render them deterministically.
 
 ## Open, needs account access
