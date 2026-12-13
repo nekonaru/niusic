@@ -1,5 +1,13 @@
 # Changelog
 
+## v34.0.0
+
+Real Windows media keys.
+
+### Bug fixes
+
+- **Media keys on Windows.** Windows delivers hardware media keys as WM_APPCOMMAND, not key events, so the Flutter shortcut never fired. The runner now forwards the command to the app and play/pause, next, previous, and stop work.
+
 ## v33.0.0
 
 Path identity.

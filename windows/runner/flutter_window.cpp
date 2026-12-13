@@ -4,6 +4,9 @@
 #include <optional>
 #include <string>
 
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
@@ -158,6 +161,20 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_CLOSE:
       SaveWindowPlacement(hwnd);
       break;
+    case WM_APPCOMMAND: {
+      // Hardware media keys arrive here, not as normal key events.
+      if (flutter_controller_) {
+        flutter::MethodChannel<flutter::EncodableValue> channel(
+            flutter_controller_->engine()->messenger(),
+            "niusic/media_commands",
+            &flutter::StandardMethodCodec::GetInstance());
+        channel.InvokeMethod(
+            "mediaCommand",
+            std::make_unique<flutter::EncodableValue>(
+                GET_APPCOMMAND_LPARAM(lparam)));
+      }
+      return TRUE;
+    }
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

@@ -1,5 +1,13 @@
 # Changelog
 
+## v34.0.0
+
+Tombol media Windows yang sungguhan.
+
+### Perbaikan bug
+
+- **Tombol media di Windows.** Windows mengirim tombol media hardware sebagai WM_APPCOMMAND, bukan key event, jadi shortcut Flutter tidak pernah menyala. Runner kini meneruskan perintah ke aplikasi dan play/pause, next, previous, serta stop berfungsi.
+
 ## v33.0.0
 
 Identitas path.

@@ -987,6 +987,7 @@ class AppState extends ChangeNotifier {
     unawaited(_configureAudioSession());
     unawaited(initScanner());
     _listenIncomingAudio();
+    _listenMediaCommands();
     unawaited(_consumeIncomingAudio());
   }
 
@@ -995,6 +996,33 @@ class AppState extends ChangeNotifier {
     'niusic/permission',
   );
   bool _notificationAsked = false;
+
+  static const MethodChannel _mediaCommandChannel = MethodChannel(
+    'niusic/media_commands',
+  );
+
+  /// Handles hardware media keys that the Windows runner forwards as
+  /// WM_APPCOMMAND. Windows sends these to the window instead of delivering
+  /// plain key events, so a Flutter shortcut alone would never fire.
+  void _listenMediaCommands() {
+    _mediaCommandChannel.setMethodCallHandler((call) async {
+      if (call.method != 'mediaCommand' || call.arguments is! int) {
+        return null;
+      }
+      // APPCOMMAND_* values from winuser.h.
+      final command = call.arguments as int;
+      if (command == 14) {
+        await toggle(); // play or pause
+      } else if (command == 11) {
+        await next();
+      } else if (command == 12) {
+        await previous();
+      } else if (command == 13) {
+        await player.pause(); // stop
+      }
+      return null;
+    });
+  }
 
   /// Listens for audio files opened while the app is already running.
   /// The native side pushes the copied path after an ACTION_VIEW intent.
