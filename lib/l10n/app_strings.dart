@@ -119,6 +119,11 @@ class AppStrings {
   String get notifications => isId ? 'Notifikasi' : 'Notifications';
   String get enableNotifications =>
       isId ? 'Izinkan notifikasi media' : 'Allow media notifications';
+  String get batteryOptimization =>
+      isId ? 'Optimasi baterai' : 'Battery optimization';
+  String get batteryOptimizationDesc => isId
+      ? 'Izinkan Niusic tetap berjalan di latar belakang agar musik tidak dihentikan sistem.'
+      : 'Let Niusic keep running in the background so the system does not stop playback.';
   String get enableNotificationsDesc => isId
       ? 'Tampilkan notifikasi media dengan kontrol putar.'
       : 'Show a media notification with playback controls.';

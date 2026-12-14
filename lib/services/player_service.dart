@@ -2588,12 +2588,12 @@ class AppState extends ChangeNotifier {
   bool get isDownloading => downloadingId != null;
 
   final List<String> _downloadQueue = <String>[];
-  bool _downloadWorker = false;
   DateTime _lastDownloadNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Adds tracks to the download queue and starts the worker. Radio streams,
   /// already downloaded tracks, and duplicates are ignored.
   Future<void> enqueueDownloads(List<Track> tracks) async {
+    var queued = false;
     for (final track in tracks) {
       final videoId = track.videoId;
       if (track.isDownloaded ||
@@ -2605,31 +2605,42 @@ class AppState extends ChangeNotifier {
         continue;
       }
       _downloadQueue.add(track.id);
+      queued = true;
     }
+    if (!queued && _downloadWorkerFuture == null) {
+      return;
+    }
+    // Awaits the whole queue, so callers do not report success early.
     await _runDownloadQueue();
   }
 
-  Future<void> _runDownloadQueue() async {
-    if (_downloadWorker) {
-      return;
+  Future<void>? _downloadWorkerFuture;
+
+  Future<void> _runDownloadQueue() {
+    final running = _downloadWorkerFuture;
+    if (running != null) {
+      return running;
     }
-    _downloadWorker = true;
-    try {
-      while (_downloadQueue.isNotEmpty) {
-        final id = _downloadQueue.removeAt(0);
-        final index = library.indexWhere((track) => track.id == id);
-        if (index < 0) {
-          continue;
-        }
-        await _downloadTrack(library[index]);
-      }
-    } finally {
-      _downloadWorker = false;
+    final future = _downloadLoop().whenComplete(() {
+      _downloadWorkerFuture = null;
       downloadingId = null;
       downloadingTitle = null;
       downloadReceived = 0;
       downloadTotal = 0;
       notifyListeners();
+    });
+    _downloadWorkerFuture = future;
+    return future;
+  }
+
+  Future<void> _downloadLoop() async {
+    while (_downloadQueue.isNotEmpty) {
+      final id = _downloadQueue.removeAt(0);
+      final index = library.indexWhere((track) => track.id == id);
+      if (index < 0) {
+        continue;
+      }
+      await _downloadTrack(library[index]);
     }
   }
 

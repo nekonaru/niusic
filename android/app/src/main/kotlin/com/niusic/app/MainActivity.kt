@@ -9,7 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -145,6 +147,39 @@ class MainActivity : AudioServiceActivity() {
                                 arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
                                 1001
                             )
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "niusic/battery")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isIgnoring" -> {
+                        val power = getSystemService(POWER_SERVICE) as PowerManager
+                        result.success(
+                            power.isIgnoringBatteryOptimizations(packageName)
+                        )
+                    }
+                    "openSettings" -> {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    Uri.parse("package:$packageName")
+                                )
+                            )
+                        } catch (_: Exception) {
+                            // Fallback: the full battery optimization list.
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                )
+                            } catch (_: Exception) {
+                                // Nothing to open on this device.
+                            }
                         }
                         result.success(null)
                     }

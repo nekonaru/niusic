@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> chart = <dynamic>[];
   bool chartLoaded = false;
+  bool chartFailed = false;
 
   @override
   void initState() {
@@ -42,11 +43,13 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         chart = items;
         chartLoaded = true;
+        chartFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         chartLoaded = true;
+        chartFailed = true;
       });
     }
   }
@@ -650,7 +653,7 @@ class _HomeScreenState extends State<HomeScreen> {
         for (final key in state.homeSectionOrder)
           if (state.homeSectionVisible(key) && sections[key] != null)
             sections[key]!,
-        if (chartLoaded && chart.isEmpty)
+        if (chartFailed && chart.isEmpty)
           Card(
             child: ListTile(
               leading: const Icon(Icons.wifi_off),

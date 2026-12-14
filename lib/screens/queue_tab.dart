@@ -621,10 +621,8 @@ class PlaylistsScreen extends StatelessWidget {
       return;
     }
     await state.addPaths(audio);
-    final wanted = audio.toSet();
-    final tracks = state.library
-        .where((track) => wanted.contains(track.path))
-        .toList();
+    // Path spelling can differ between the M3U file and the scanner.
+    final tracks = matchLibraryPaths(state.library, audio);
     final rawName = file.name.replaceAll(
       RegExp(r'\.m3u8?$', caseSensitive: false),
       '',

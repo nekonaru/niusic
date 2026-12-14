@@ -1,5 +1,19 @@
 # Changelog
 
+## v37.0.0
+
+Small fixes and Android battery access.
+
+### Improvements
+
+- **Battery optimization shortcut.** Android Settings opens the system battery optimization screen for Niusic, a common reason background playback gets stopped.
+- **M3U path matching.** Imported playlist entries match library files even when the path is spelled differently.
+- **Download feedback.** A download action reports completion only after the whole download queue finishes.
+
+### Bug fixes
+
+- **Empty chart.** Home shows the retry card only when the chart request actually failed.
+
 ## v36.0.0
 
 Single instance.

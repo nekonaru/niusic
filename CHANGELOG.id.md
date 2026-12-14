@@ -1,5 +1,19 @@
 # Changelog
 
+## v37.0.0
+
+Perbaikan kecil dan akses baterai Android.
+
+### Peningkatan
+
+- **Pintasan optimasi baterai.** Pengaturan Android membuka layar optimasi baterai sistem untuk Niusic, penyebab umum pemutaran latar dihentikan.
+- **Pencocokan path M3U.** Entri playlist hasil impor mencocokkan file perpustakaan meski ejaan path berbeda.
+- **Umpan balik unduhan.** Aksi unduh melaporkan selesai hanya setelah seluruh antrean unduhan tuntas.
+
+### Perbaikan bug
+
+- **Chart kosong.** Home menampilkan kartu coba lagi hanya saat permintaan chart benar benar gagal.
+
 ## v36.0.0
 
 Satu instance.

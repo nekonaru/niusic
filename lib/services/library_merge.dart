@@ -16,6 +16,20 @@ String normalizeLocalPath(String path) =>
 
 String _normalize(String path) => normalizeLocalPath(path);
 
+/// Library tracks whose path matches one of [paths], ignoring case and
+/// separators. Used after importing an M3U file, where the playlist may spell
+/// a path differently than the scanner stored it.
+List<Track> matchLibraryPaths(List<Track> library, Iterable<String> paths) {
+  final wanted = paths.map(normalizeLocalPath).toSet();
+  return library
+      .where(
+        (track) =>
+            track.path != null &&
+            wanted.contains(normalizeLocalPath(track.path!)),
+      )
+      .toList();
+}
+
 /// Merges scanned device audio into [library].
 ///
 /// * New paths (matched case-insensitively) are appended as local tracks.

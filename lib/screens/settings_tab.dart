@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '36.0.0';
-  static const String buildNumber = '70';
+  static const String version = '37.0.0';
+  static const String buildNumber = '71';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -881,6 +881,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+        if (Platform.isAndroid) ...[
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(
+                Icons.battery_saver_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(strings.batteryOptimization),
+              subtitle: Text(strings.batteryOptimizationDesc),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                try {
+                  await const MethodChannel('niusic/battery')
+                      .invokeMethod<void>('openSettings');
+                } catch (_) {
+                  // Settings intent not available on this device.
+                }
+              },
+            ),
+          ),
+        ],
         _label(context, strings.networkSection),
         Card(
           clipBehavior: Clip.antiAlias,
