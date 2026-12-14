@@ -201,6 +201,21 @@ class AppState extends ChangeNotifier {
       debugPrint('playback error: ${e.message}');
       lastError = 'playback_failed';
       notifyListeners();
+      final track = current;
+      final videoId = track?.videoId;
+      if (track == null ||
+          videoId == null ||
+          videoId.startsWith('radio:') ||
+          track.isDownloaded) {
+        return;
+      }
+      // A Googlevideo URL can expire during a long session. Retry once with
+      // a freshly resolved URL before asking the user.
+      if (_lastAutoRetry != track.id) {
+        _lastAutoRetry = track.id;
+        streamService.invalidateUrl(videoId);
+        unawaited(retryPlayback());
+      }
     });
     _icySub = player.icyMetadataStream.listen((metadata) {
       final title = metadata?.info?.title;
@@ -449,6 +464,8 @@ class AppState extends ChangeNotifier {
   bool _equalizerApplied = false;
   bool _sourceLoaded = false;
   bool _abSeeking = false;
+  // Track id that already used its one automatic stream retry.
+  String? _lastAutoRetry;
   SharedPreferences? _prefs;
   Timer? _volumeTimer;
   final Random _random = Random();
@@ -984,6 +1001,7 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+    unawaited(_pruneStreamCache());
     unawaited(_configureAudioSession());
     unawaited(initScanner());
     _listenIncomingAudio();
@@ -1827,6 +1845,9 @@ class AppState extends ChangeNotifier {
     queueVersion++;
     queueIndex = index;
     final track = queue[index];
+    if (_lastAutoRetry != track.id) {
+      _lastAutoRetry = null;
+    }
     historyIds.remove(track.id);
     historyIds.insert(0, track.id);
     _recordPlay(track);
@@ -2741,7 +2762,76 @@ class AppState extends ChangeNotifier {
     return removed;
   }
 
-  /// Total bytes used by downloaded audio and cached waveforms.
+  /// just_audio stores streamed audio here when online caching is on.
+  static const String _streamCacheFolder = 'just_audio_cache';
+
+  Future<Directory?> _streamCacheDir() async {
+    try {
+      final temp = await getTemporaryDirectory();
+      return Directory('${temp.path}/$_streamCacheFolder');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<int> _streamCacheBytes() async {
+    final dir = await _streamCacheDir();
+    if (dir == null || !await dir.exists()) {
+      return 0;
+    }
+    var total = 0;
+    try {
+      await for (final entity in dir.list(recursive: true)) {
+        if (entity is File) {
+          total += await entity.length();
+        }
+      }
+    } catch (_) {
+      // Cache not readable.
+    }
+    return total;
+  }
+
+  /// Keeps the stream cache under [maxBytes] by deleting the oldest files.
+  /// Runs at startup, when nothing is playing, so no open file is removed.
+  Future<void> _pruneStreamCache({int maxBytes = 512 * 1024 * 1024}) async {
+    final dir = await _streamCacheDir();
+    if (dir == null || !await dir.exists()) {
+      return;
+    }
+    final files = <({File file, int size, DateTime modified})>[];
+    var total = 0;
+    try {
+      await for (final entity in dir.list(recursive: true)) {
+        if (entity is! File) {
+          continue;
+        }
+        final stat = await entity.stat();
+        files.add((file: entity, size: stat.size, modified: stat.modified));
+        total += stat.size;
+      }
+    } catch (_) {
+      return;
+    }
+    if (total <= maxBytes) {
+      return;
+    }
+    files.sort((a, b) => a.modified.compareTo(b.modified));
+    for (final entry in files) {
+      if (total <= maxBytes) {
+        break;
+      }
+      try {
+        await entry.file.delete();
+        total -= entry.size;
+      } catch (_) {
+        // File in use, skip it.
+      }
+    }
+  }
+
+  /// Total bytes used by downloaded audio, cached waveforms, and the
+  /// streamed audio cache.
   Future<int> storageBytes() async {
     var total = 0;
     for (final track in library) {
@@ -2760,6 +2850,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Temporary directory not readable.
     }
+    total += await _streamCacheBytes();
     return total;
   }
 
@@ -2774,6 +2865,14 @@ class AppState extends ChangeNotifier {
       }
     } catch (_) {
       // Nothing to clear.
+    }
+    try {
+      final streamDir = await _streamCacheDir();
+      if (streamDir != null && await streamDir.exists()) {
+        await streamDir.delete(recursive: true);
+      }
+    } catch (_) {
+      // Files in use stay until the next prune.
     }
     _invalidateStorage();
     notifyListeners();

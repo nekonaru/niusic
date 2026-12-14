@@ -111,6 +111,9 @@ Niusic is a hybrid music player for Android and Windows: one Flutter codebase th
 | **Online playlists** | Browse YouTube playlists, play them, or save them locally. |
 | **Live internet radio** | Browse community stations from radio-browser.info and play them live. |
 | **Favorites** | Pinned playlist with heart buttons in Library, playlists, and Now Playing. Kept on the device. |
+| **Search actions** | Queue, download, or save any search result to a playlist from its menu, with the duration shown. |
+| **Stream cache** | Online audio is cached for replay, pruned automatically, and cleared from Settings. |
+| **Stream recovery** | An expired stream URL is resolved again and retried once automatically. |
 
 ### Online Discovery
 

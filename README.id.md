@@ -111,6 +111,9 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | **Playlist online** | Jelajahi playlist YouTube, putar, atau simpan lokal. |
 | **Radio internet langsung** | Jelajahi stasiun komunitas dari radio-browser.info dan putar langsung. |
 | **Favorit** | Playlist yang dipin dengan tombol hati di Perpustakaan, playlist, dan Sedang diputar. Disimpan di perangkat. |
+| **Aksi hasil pencarian** | Antrekan, unduh, atau simpan hasil pencarian ke playlist dari menunya, dengan durasi ditampilkan. |
+| **Cache streaming** | Audio online di-cache untuk diputar ulang, dipangkas otomatis, dan dibersihkan dari Pengaturan. |
+| **Pemulihan stream** | URL stream kedaluwarsa di-resolve ulang dan dicoba sekali lagi otomatis. |
 
 ### Penemuan Online
 

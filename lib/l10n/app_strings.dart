@@ -252,6 +252,7 @@ class AppStrings {
   String get sortByRecentAdded => isId ? 'Baru ditambahkan' : 'Recently added';
   String get smartPlaylists => isId ? 'Playlist pintar' : 'Smart playlists';
   String get folders => isId ? 'Folder' : 'Folders';
+  String get moreActions => isId ? 'Aksi lain' : 'More actions';
   String get clear => isId ? 'Hapus' : 'Clear';
   String get undo => isId ? 'Urungkan' : 'Undo';
   String get history => isId ? 'Riwayat' : 'History';

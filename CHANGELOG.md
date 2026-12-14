@@ -1,5 +1,15 @@
 # Changelog
 
+## v38.0.0
+
+Online and streaming polish.
+
+### Improvements
+
+- **Stream cache management.** Cached online audio is counted in storage, cleared with the cache action, and pruned to 512 MB at startup.
+- **Search result actions.** Every result has a menu to queue it, download it, or save it to a playlist, and shows its duration.
+- **Stream recovery.** An expired stream URL is resolved again and retried once automatically before an error is shown.
+
 ## v37.0.0
 
 Small fixes and Android battery access.

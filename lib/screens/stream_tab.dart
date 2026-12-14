@@ -330,6 +330,67 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  Future<void> _videoAction(
+    BuildContext context,
+    VideoResult video,
+    String action,
+  ) async {
+    final state = widget.state;
+    final strings = widget.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    if (action == 'queue') {
+      state.addToQueue(video);
+      messenger.showSnackBar(SnackBar(content: Text(strings.enqueue)));
+      return;
+    }
+    if (action == 'download') {
+      messenger.showSnackBar(SnackBar(content: Text(strings.downloading)));
+      try {
+        await state.downloadVideo(video);
+        messenger.showSnackBar(SnackBar(content: Text(strings.downloadDone)));
+      } catch (_) {
+        messenger.showSnackBar(SnackBar(content: Text(strings.searchError)));
+      }
+      return;
+    }
+    if (action == 'playlist') {
+      final track = Track.remote(
+        videoId: video.videoId,
+        title: video.title,
+        author: video.author,
+        thumbnailUrl: video.thumbnailUrl,
+        durationSeconds: video.durationSeconds,
+      );
+      final playlists = state.playlists
+          .where((playlist) => playlist.id != 'favorites')
+          .toList();
+      Playlist? target;
+      if (playlists.isEmpty) {
+        target = await state.createPlaylist(strings.newPlaylist);
+      } else if (playlists.length == 1) {
+        target = playlists.first;
+      } else {
+        target = await showModalBottomSheet<Playlist>(
+          context: context,
+          builder: (context) => ListView.builder(
+            shrinkWrap: true,
+            itemCount: playlists.length,
+            itemBuilder: (context, index) => ListTile(
+              title: Text(playlists[index].name),
+              subtitle: Text(
+                '${playlists[index].length} ${strings.tracksCount}',
+              ),
+              onTap: () => Navigator.pop(context, playlists[index]),
+            ),
+          ),
+        );
+      }
+      if (target != null) {
+        await state.addToPlaylist(target, track);
+      }
+    }
+  }
+
   Widget _videoTile(VideoResult video, AppStrings strings) {
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -345,29 +406,57 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: InkWell(
-            onTap: () => _openArtist(video),
-            child: Text(
-              video.author,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                decoration: video.author.isEmpty
-                    ? TextDecoration.none
-                    : TextDecoration.underline,
+          child: Row(
+            children: [
+              Flexible(
+                child: InkWell(
+                  onTap: () => _openArtist(video),
+                  child: Text(
+                    video.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      decoration: video.author.isEmpty
+                          ? TextDecoration.none
+                          : TextDecoration.underline,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              if (video.durationSeconds != null)
+                Text(
+                  '  ·  ${fmt(Duration(seconds: video.durationSeconds!))}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
           ),
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.play_circle_fill),
-          iconSize: 44,
-          color: Theme.of(context).colorScheme.primary,
-          tooltip: strings.playNow,
-          onPressed: () {
-            _remember();
-            widget.state.playVideo(video);
-          },
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PopupMenuButton<String>(
+              tooltip: strings.moreActions,
+              onSelected: (action) => _videoAction(context, video, action),
+              itemBuilder: (context) => [
+                PopupMenuItem(value: 'queue', child: Text(strings.enqueue)),
+                PopupMenuItem(value: 'download', child: Text(strings.download)),
+                PopupMenuItem(
+                  value: 'playlist',
+                  child: Text(strings.addToPlaylist),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.play_circle_fill),
+              iconSize: 44,
+              color: Theme.of(context).colorScheme.primary,
+              tooltip: strings.playNow,
+              onPressed: () {
+                _remember();
+                widget.state.playVideo(video);
+              },
+            ),
+          ],
         ),
         onTap: () {
           _remember();

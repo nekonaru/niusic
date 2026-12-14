@@ -1,5 +1,15 @@
 # Changelog
 
+## v38.0.0
+
+Polesan online dan streaming.
+
+### Peningkatan
+
+- **Manajemen cache streaming.** Audio online yang di-cache ikut dihitung di penyimpanan, dibersihkan lewat aksi cache, dan dipangkas ke 512 MB saat start.
+- **Aksi hasil pencarian.** Tiap hasil punya menu untuk antrekan, unduh, atau simpan ke playlist, dan durasinya ditampilkan.
+- **Pemulihan stream.** URL stream kedaluwarsa di-resolve ulang dan dicoba sekali lagi otomatis sebelum error ditampilkan.
+
 ## v37.0.0
 
 Perbaikan kecil dan akses baterai Android.
