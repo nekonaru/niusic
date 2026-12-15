@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '44.0.0';
-  static const String buildNumber = '79';
+  static const String version = '45.0.0';
+  static const String buildNumber = '80';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -81,6 +81,104 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return state.importExternalSongs(
         songs,
         playlistName: 'Spotify Liked',
+        onProgress: (done, total) => progress.value = (done, total),
+      );
+    });
+  }
+
+  Future<void> _connectGoogle() async {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(strings.spotifyWaiting)));
+    final ok = await state.connectGoogle();
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.spotifyLoginFailed)));
+    }
+  }
+
+  Future<void> _googleConfigDialog() async {
+    final idController = TextEditingController(text: state.googleClientId);
+    final secretController = TextEditingController(
+      text: state.googleClientSecret,
+    );
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.googleConfig),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: idController,
+                decoration: InputDecoration(labelText: strings.googleClientId),
+              ),
+              TextField(
+                controller: secretController,
+                decoration: InputDecoration(
+                  labelText: strings.googleClientSecret,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.save),
+          ),
+        ],
+      ),
+    );
+    if (saved == true) {
+      await state.setGoogleConfig(
+        clientId: idController.text,
+        clientSecret: secretController.text,
+      );
+    }
+    idController.dispose();
+    secretController.dispose();
+  }
+
+  Future<void> _importGooglePlaylist() async {
+    final token = await state.validGoogleToken();
+    if (token == null || !mounted) return;
+    List<YoutubePlaylist> playlists;
+    try {
+      playlists = await state.youtubeAccountService.playlists(token);
+    } catch (_) {
+      playlists = <YoutubePlaylist>[];
+    }
+    if (!mounted) return;
+    if (playlists.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.noResults)));
+      return;
+    }
+    final picked = await showModalBottomSheet<YoutubePlaylist>(
+      context: context,
+      builder: (context) => ListView.builder(
+        shrinkWrap: true,
+        itemCount: playlists.length,
+        itemBuilder: (context, index) {
+          final playlist = playlists[index];
+          return ListTile(
+            title: Text(playlist.name),
+            subtitle: Text('${playlist.total} ${strings.tracksCount}'),
+            onTap: () => Navigator.pop(context, playlist),
+          );
+        },
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _runImport((progress) {
+      return state.importGooglePlaylist(
+        picked,
         onProgress: (done, total) => progress.value = (done, total),
       );
     });
@@ -1127,6 +1225,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(strings.spotifyImportPlaylist),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _importSpotifyPlaylist,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(
+                  Icons.smart_display_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.google),
+                subtitle: Text(
+                  state.googleConnected
+                      ? strings.spotifyConnected
+                      : strings.spotifyNotConnected,
+                ),
+                trailing: state.googleConnected
+                    ? TextButton(
+                        onPressed: state.disconnectGoogle,
+                        child: Text(strings.spotifyDisconnect),
+                      )
+                    : FilledButton(
+                        onPressed: state.googleClientId.isEmpty
+                            ? null
+                            : _connectGoogle,
+                        child: Text(strings.spotifyConnect),
+                      ),
+              ),
+              _divider(),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: Text(strings.googleConfig),
+                subtitle: Text(
+                  state.googleClientId.isEmpty
+                      ? strings.googleNotConfigured
+                      : strings.googleRedirectHint,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _googleConfigDialog,
+              ),
+              if (state.googleConnected) ...[
+                _divider(),
+                ListTile(
+                  leading: const Icon(Icons.queue_music),
+                  title: Text(strings.googleImportPlaylist),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _importGooglePlaylist,
                 ),
               ],
             ],

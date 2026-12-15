@@ -28,6 +28,7 @@ import 'oauth.dart';
 import 'oauth_flow.dart';
 import 'secure_token_store.dart';
 import 'spotify_service.dart';
+import 'youtube_account_service.dart';
 import 'lyrics_service.dart';
 import 'playback_queue.dart';
 import 'save_coalescer.dart';
@@ -99,6 +100,9 @@ const String _keySearchHistory = 'search_history_v1';
 const String _keyStorageCap = 'storage_cap_mb';
 const String _keySpotifyClientId = 'spotify_client_id';
 const String _spotifyTokenKey = 'niusic_spotify_token';
+const String _keyGoogleClientId = 'google_client_id';
+const String _googleTokenKey = 'niusic_google_token';
+const String _googleSecretKey = 'niusic_google_client_secret';
 const String _keyHighContrast = 'high_contrast';
 const String _keyHiddenHome = 'home_hidden_sections';
 const String _keyHomeOrder = 'home_section_order';
@@ -292,6 +296,7 @@ class AppState extends ChangeNotifier {
   final RadioService radioService = RadioService();
   final SuggestionsService suggestionsService;
   final SpotifyService spotifyService = SpotifyService();
+  final YoutubeAccountService youtubeAccountService = YoutubeAccountService();
   final SecureTokenStore _secureStore = SecureTokenStore();
   final ScannerService scannerService = ScannerService();
 
@@ -721,6 +726,7 @@ class AppState extends ChangeNotifier {
     cacheOnlineAudio = prefs.getBool(_keyCacheOnline) ?? true;
     storageCapMb = prefs.getInt(_keyStorageCap) ?? 0;
     spotifyClientId = prefs.getString(_keySpotifyClientId) ?? '';
+    googleClientId = prefs.getString(_keyGoogleClientId) ?? '';
     autoDownloadFavorites = prefs.getBool(_keyAutoDownloadFav) ?? false;
     immersivePlayer = prefs.getBool(_keyImmersive) ?? false;
     libraryGrid = prefs.getBool(_keyLibraryGrid) ?? false;
@@ -1012,6 +1018,7 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     unawaited(_loadSpotifyToken());
+    unawaited(_loadGoogleToken());
     unawaited(_pruneStreamCache());
     unawaited(_configureAudioSession());
     unawaited(initScanner());
@@ -4118,25 +4125,34 @@ class AppState extends ChangeNotifier {
       challenge: pkce.challenge,
       scopes: SpotifyService.scopes,
     );
+    final callback = await _awaitAndroidRedirect(url);
+    final parsed = parseRedirect(callback ?? '');
+    if (parsed == null || parsed.code == null || parsed.state != state) {
+      return null;
+    }
+    try {
+      return await spotifyService.completeLogin(
+        code: parsed.code!,
+        verifier: pkce.verifier,
+        redirectUri: redirect,
+        clientId: spotifyClientId,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens [url] in the Android browser and waits for the redirect intent.
+  Future<String?> _awaitAndroidRedirect(String url) async {
     final completer = Completer<String>();
     _oauthRedirect = completer;
     try {
       await _intentChannel.invokeMethod<void>('openUrl', <String, String>{
         'url': url,
       });
-      final callback = await completer.future.timeout(
+      return await completer.future.timeout(
         const Duration(minutes: 5),
         onTimeout: () => '',
-      );
-      final parsed = parseRedirect(callback);
-      if (parsed == null || parsed.code == null || parsed.state != state) {
-        return null;
-      }
-      return await spotifyService.completeLogin(
-        code: parsed.code!,
-        verifier: pkce.verifier,
-        redirectUri: redirect,
-        clientId: spotifyClientId,
       );
     } catch (_) {
       return null;
@@ -4181,6 +4197,157 @@ class AppState extends ChangeNotifier {
     return importExternalSongs(
       songs,
       playlistName: 'Spotify Liked',
+      onProgress: onProgress,
+    );
+  }
+
+  // ---- Google / YouTube account ---------------------------------------
+
+  String googleClientId = '';
+  String googleClientSecret = '';
+  OAuthToken? googleToken;
+
+  bool get googleConnected => googleToken != null;
+
+  Future<void> setGoogleConfig({
+    required String clientId,
+    required String clientSecret,
+  }) async {
+    googleClientId = clientId.trim();
+    googleClientSecret = clientSecret.trim();
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyGoogleClientId, googleClientId);
+    // The secret is a credential, so it goes to the keystore.
+    await _secureStore.write(_googleSecretKey, googleClientSecret);
+    notifyListeners();
+  }
+
+  Future<void> _loadGoogleToken() async {
+    googleClientSecret = await _secureStore.read(_googleSecretKey) ?? '';
+    final raw = await _secureStore.read(_googleTokenKey);
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
+    try {
+      googleToken = OAuthToken.fromStoredJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
+      notifyListeners();
+    } catch (_) {
+      // Corrupt entry, ignore.
+    }
+  }
+
+  Future<void> _storeGoogleToken(OAuthToken token) async {
+    googleToken = token;
+    await _secureStore.write(_googleTokenKey, jsonEncode(token.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> disconnectGoogle() async {
+    googleToken = null;
+    await _secureStore.delete(_googleTokenKey);
+    notifyListeners();
+  }
+
+  /// Runs the Google login. Desktop uses a loopback redirect, Android uses
+  /// the shared `niusic-oauth://callback` scheme.
+  Future<bool> connectGoogle() async {
+    if (googleClientId.isEmpty) {
+      return false;
+    }
+    OAuthToken? token;
+    if (Platform.isAndroid) {
+      token = await _androidGoogleLogin();
+    } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      const redirect = 'http://127.0.0.1:8888/callback';
+      token = await runLoopbackLogin(
+        authorizeEndpoint: YoutubeAccountService.authorizeEndpoint,
+        tokenEndpoint: YoutubeAccountService.tokenEndpoint,
+        clientId: googleClientId,
+        clientSecret: googleClientSecret.isEmpty ? null : googleClientSecret,
+        redirectUri: redirect,
+        port: 8888,
+        scopes: YoutubeAccountService.scopes,
+        extraParams: YoutubeAccountService.authParams,
+      );
+    }
+    if (token == null) {
+      return false;
+    }
+    await _storeGoogleToken(token);
+    return true;
+  }
+
+  Future<OAuthToken?> _androidGoogleLogin() async {
+    const redirect = 'niusic-oauth://callback';
+    final pkce = generatePkce();
+    final state = generateState();
+    final url = buildAuthUrl(
+      authorizeEndpoint: YoutubeAccountService.authorizeEndpoint,
+      clientId: googleClientId,
+      redirectUri: redirect,
+      state: state,
+      challenge: pkce.challenge,
+      scopes: YoutubeAccountService.scopes,
+      extraParams: YoutubeAccountService.authParams,
+    );
+    final callback = await _awaitAndroidRedirect(url);
+    final parsed = parseRedirect(callback ?? '');
+    if (parsed == null || parsed.code == null || parsed.state != state) {
+      return null;
+    }
+    try {
+      return await youtubeAccountService.completeLogin(
+        code: parsed.code!,
+        verifier: pkce.verifier,
+        redirectUri: redirect,
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> validGoogleToken() async {
+    final token = googleToken;
+    if (token == null) {
+      return null;
+    }
+    if (!token.isExpired) {
+      return token.accessToken;
+    }
+    if (token.refreshToken == null) {
+      await disconnectGoogle();
+      return null;
+    }
+    try {
+      final refreshed = await youtubeAccountService.refresh(
+        token,
+        googleClientId,
+        googleClientSecret,
+      );
+      await _storeGoogleToken(refreshed);
+      return refreshed.accessToken;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Imports one YouTube playlist as a Niusic playlist.
+  Future<({int matched, int failed, Playlist? playlist})> importGooglePlaylist(
+    YoutubePlaylist source, {
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final token = await validGoogleToken();
+    if (token == null) {
+      return (matched: 0, failed: 0, playlist: null);
+    }
+    final songs = await youtubeAccountService.playlistItems(token, source.id);
+    return importExternalSongs(
+      songs,
+      playlistName: source.name,
       onProgress: onProgress,
     );
   }
@@ -4573,6 +4740,7 @@ class AppState extends ChangeNotifier {
     chartService.dispose();
     suggestionsService.dispose();
     spotifyService.dispose();
+    youtubeAccountService.dispose();
     radioService.dispose();
     unawaited(scannerService.dispose());
     _sleepTimer?.cancel();

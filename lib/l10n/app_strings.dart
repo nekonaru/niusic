@@ -525,6 +525,18 @@ class AppStrings {
       : 'Add the redirect URI niusic-oauth://callback to your Spotify app.';
   String get spotifyImportPlaylist =>
       isId ? 'Impor playlist Spotify' : 'Import a Spotify playlist';
+  String get google => 'Google / YouTube';
+  String get googleConfig => isId ? 'Konfigurasi Google' : 'Google setup';
+  String get googleClientId => 'Google Client ID';
+  String get googleClientSecret => 'Google Client Secret';
+  String get googleNotConfigured => isId
+      ? 'Isi Client ID dan Secret dari Google Cloud Console.'
+      : 'Add the Client ID and Secret from Google Cloud Console.';
+  String get googleRedirectHint => isId
+      ? 'Redirect URI: http://127.0.0.1:8888/callback (desktop) atau niusic-oauth://callback (Android).'
+      : 'Redirect URI: http://127.0.0.1:8888/callback (desktop) or niusic-oauth://callback (Android).';
+  String get googleImportPlaylist =>
+      isId ? 'Impor playlist YouTube' : 'Import a YouTube playlist';
   String get spotifyDisconnect => isId ? 'Putuskan' : 'Disconnect';
   String get spotifyConnected => isId ? 'Terhubung' : 'Connected';
   String get spotifyNotConnected => isId ? 'Belum terhubung' : 'Not connected';

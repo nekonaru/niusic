@@ -33,6 +33,8 @@ Future<OAuthToken?> runLoopbackLogin({
   required String redirectUri,
   required int port,
   List<String> scopes = const <String>[],
+  Map<String, String> extraParams = const <String, String>{},
+  String? clientSecret,
   http.Client? client,
   bool browse = true,
   Duration timeout = const Duration(minutes: 5),
@@ -46,6 +48,7 @@ Future<OAuthToken?> runLoopbackLogin({
     state: state,
     challenge: pkce.challenge,
     scopes: scopes,
+    extraParams: extraParams,
   );
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
   try {
@@ -74,6 +77,7 @@ Future<OAuthToken?> runLoopbackLogin({
       code: redirect.code!,
       verifier: pkce.verifier,
       redirectUri: redirectUri,
+      clientSecret: clientSecret,
     );
   } on TimeoutException {
     return null;

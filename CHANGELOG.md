@@ -1,5 +1,18 @@
 # Changelog
 
+## v45.0.0
+
+Google account for YouTube.
+
+### New features
+
+- **Google / YouTube account.** Connect with your own Google OAuth client on desktop (loopback) or Android (`niusic-oauth` scheme), browse your YouTube playlists, and import one as a Niusic playlist.
+- **Shared OAuth core.** The same PKCE flow now supports providers that need a client secret and extra authorization parameters such as offline access.
+
+### Notes
+
+- Needs your own Google Cloud OAuth client. Google's API limits access to the private YouTube Music library.
+
 ## v44.0.0
 
 Smarter library matching.

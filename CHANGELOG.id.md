@@ -1,5 +1,18 @@
 # Changelog
 
+## v45.0.0
+
+Akun Google untuk YouTube.
+
+### Fitur baru
+
+- **Akun Google / YouTube.** Hubungkan dengan Google OAuth client milikmu di desktop (loopback) atau Android (skema `niusic-oauth`), jelajahi playlist YouTube, dan impor salah satunya sebagai playlist Niusic.
+- **Inti OAuth bersama.** Alur PKCE yang sama kini mendukung provider yang butuh client secret dan parameter otorisasi tambahan seperti offline access.
+
+### Catatan
+
+- Butuh Google Cloud OAuth client milikmu. API Google membatasi akses ke library YouTube Music privat.
+
 ## v44.0.0
 
 Pencocokan library lebih pintar.

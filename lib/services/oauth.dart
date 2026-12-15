@@ -38,6 +38,7 @@ String buildAuthUrl({
   required String state,
   required String challenge,
   List<String> scopes = const <String>[],
+  Map<String, String> extraParams = const <String, String>{},
 }) {
   final uri = Uri.parse(authorizeEndpoint).replace(
     queryParameters: <String, String>{
@@ -48,6 +49,7 @@ String buildAuthUrl({
       'code_challenge': challenge,
       'state': state,
       if (scopes.isNotEmpty) 'scope': scopes.join(' '),
+      ...extraParams,
     },
   );
   return uri.toString();
@@ -115,6 +117,7 @@ Future<OAuthToken> exchangeCode({
   required String code,
   required String verifier,
   required String redirectUri,
+  String? clientSecret,
   OAuthToken? previous,
 }) async {
   final response = await client
@@ -129,6 +132,8 @@ Future<OAuthToken> exchangeCode({
           'redirect_uri': redirectUri,
           'client_id': clientId,
           'code_verifier': verifier,
+          if (clientSecret != null && clientSecret.isNotEmpty)
+            'client_secret': clientSecret,
         },
       )
       .timeout(const Duration(seconds: 20));
@@ -148,6 +153,7 @@ Future<OAuthToken> refreshToken({
   required String tokenEndpoint,
   required String clientId,
   required OAuthToken current,
+  String? clientSecret,
 }) async {
   final refresh = current.refreshToken;
   if (refresh == null || refresh.isEmpty) {
@@ -163,6 +169,8 @@ Future<OAuthToken> refreshToken({
           'grant_type': 'refresh_token',
           'refresh_token': refresh,
           'client_id': clientId,
+          if (clientSecret != null && clientSecret.isNotEmpty)
+            'client_secret': clientSecret,
         },
       )
       .timeout(const Duration(seconds: 20));
