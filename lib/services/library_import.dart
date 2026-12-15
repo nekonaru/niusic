@@ -39,6 +39,27 @@ int? parseDuration(String value) {
   }
 }
 
+/// Strips the usual noise from a title before searching YouTube, for example
+/// "(feat. X)", "[Official Video]", or a " - Topic" suffix.
+String cleanSearchTitle(String title) {
+  var value = title.replaceAll(
+    RegExp(
+      r'[\(\[](feat|ft|with|prod|remaster(ed)?|live|official|lyrics?|audio|video|hd|hq)[^\)\]]*[\)\]]',
+      caseSensitive: false,
+    ),
+    ' ',
+  );
+  value = value.replaceAll(
+    RegExp(
+      r'\s+-\s+(topic|official.*|lyrics.*|audio.*)$',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  value = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return value.isEmpty ? title : value;
+}
+
 String _clean(String value) => value
     .toLowerCase()
     .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')

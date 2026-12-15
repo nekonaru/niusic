@@ -1,5 +1,15 @@
 # Changelog
 
+## v47.0.0
+
+Impor lebih cepat dan disconnect lebih aman.
+
+### Peningkatan
+
+- **Impor lebih cepat.** Lagu dicocokkan ke YouTube tiga sekaligus, dan playlist tetap mengikuti urutan asli.
+- **Fallback pencocokan lebih baik.** Jika pencarian kosong, dicoba lagi dengan judul yang dibersihkan dari "(feat ...)", "[Official Video]", dan sejenisnya.
+- **Disconnect Google mencabut akses.** Memutuskan akun Google mencabut token di Google, bukan hanya melupakannya secara lokal.
+
 ## v46.0.0
 
 Polesan akun.

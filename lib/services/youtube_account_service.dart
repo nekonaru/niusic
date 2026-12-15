@@ -152,6 +152,26 @@ class YoutubeAccountService {
     return out;
   }
 
+  static const String revokeEndpoint = 'https://oauth2.googleapis.com/revoke';
+
+  /// Revokes an access or refresh token at Google. Best effort: a network
+  /// failure must never block a local disconnect.
+  Future<void> revoke(String token) async {
+    try {
+      await _client
+          .post(
+            Uri.parse(revokeEndpoint),
+            headers: <String, String>{
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: <String, String>{'token': token},
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Offline or already revoked.
+    }
+  }
+
   Future<OAuthToken> completeLogin({
     required String code,
     required String verifier,

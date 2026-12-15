@@ -18,6 +18,7 @@ import '../models/radio_station.dart';
 import '../models/smart_rule.dart';
 import '../models/track.dart';
 import '../models/video_result.dart';
+import 'async_pool.dart';
 import 'audio_handler.dart';
 import 'chart_service.dart';
 import 'download_service.dart';
@@ -3513,61 +3514,79 @@ class AppState extends ChangeNotifier {
         '${track.title.toLowerCase()}|${(track.author ?? '').toLowerCase()}':
             track,
     };
-    var matched = 0;
+    // Results are collected by index so the playlist keeps the source order
+    // even when matches finish out of order.
+    final matchedTracks = List<Track?>.filled(songs.length, null);
     var failed = 0;
-    for (var i = 0; i < songs.length; i++) {
-      if (_importCancelled) {
-        break;
-      }
-      final song = songs[i];
-      try {
-        Track? track = byKey[song.key];
-        if (track == null) {
-          final found = await streamService.search(
-            '${song.title} ${song.artist}'.trim(),
-            maxResults: 5,
-          );
-          if (found.isNotEmpty) {
-            // Pick the candidate whose title and duration fit best instead of
-            // trusting the first result.
-            final best = bestMatchIndex(
-              song,
-              <({String title, String author, int? durationSeconds})>[
-                for (final video in found)
-                  (
-                    title: video.title,
-                    author: video.author,
-                    durationSeconds: video.durationSeconds,
-                  ),
-              ],
+    var done = 0;
+    await forEachConcurrent(
+      songs,
+      (song, index) async {
+        try {
+          Track? track = byKey[song.key];
+          if (track == null) {
+            var found = await streamService.search(
+              '${song.title} ${song.artist}'.trim(),
+              maxResults: 5,
             );
-            final video = found[best < 0 ? 0 : best];
-            final created = Track.remote(
-              videoId: video.videoId,
-              title: song.title.isEmpty ? video.title : song.title,
-              author: song.artist.isEmpty ? video.author : song.artist,
-              thumbnailUrl: video.thumbnailUrl,
-              durationSeconds: video.durationSeconds,
-            );
-            if (library.indexWhere((t) => t.id == created.id) < 0) {
-              library.add(created);
-              _libraryIndex[created.id] = library.length - 1;
-              _lowerTitles[created.id] = created.title.toLowerCase();
+            if (found.isEmpty) {
+              // Retry without "(feat ...)", "[Official Video]" and friends.
+              final cleaned = cleanSearchTitle(song.title);
+              if (cleaned != song.title) {
+                found = await streamService.search(
+                  '$cleaned ${song.artist}'.trim(),
+                  maxResults: 5,
+                );
+              }
             }
-            track = created;
-            byKey[song.key] = created;
+            if (found.isNotEmpty) {
+              // Pick the candidate whose title and duration fit best instead
+              // of trusting the first result.
+              final best = bestMatchIndex(
+                song,
+                <({String title, String author, int? durationSeconds})>[
+                  for (final video in found)
+                    (
+                      title: video.title,
+                      author: video.author,
+                      durationSeconds: video.durationSeconds,
+                    ),
+                ],
+              );
+              final video = found[best < 0 ? 0 : best];
+              final created = Track.remote(
+                videoId: video.videoId,
+                title: song.title.isEmpty ? video.title : song.title,
+                author: song.artist.isEmpty ? video.author : song.artist,
+                thumbnailUrl: video.thumbnailUrl,
+                durationSeconds: video.durationSeconds,
+              );
+              if (library.indexWhere((t) => t.id == created.id) < 0) {
+                library.add(created);
+                _libraryIndex[created.id] = library.length - 1;
+                _lowerTitles[created.id] = created.title.toLowerCase();
+              }
+              track = created;
+              byKey[song.key] = created;
+            }
           }
-        }
-        if (track != null) {
-          playlist.add(track);
-          matched++;
-        } else {
+          matchedTracks[index] = track;
+          if (track == null) failed++;
+        } catch (_) {
           failed++;
         }
-      } catch (_) {
-        failed++;
+        done++;
+        onProgress?.call(done, songs.length);
+      },
+      concurrency: 3,
+      isCancelled: () => _importCancelled,
+    );
+    var matched = 0;
+    for (final track in matchedTracks) {
+      if (track != null) {
+        playlist.add(track);
+        matched++;
       }
-      onProgress?.call(i + 1, songs.length);
     }
     if (matched == 0) {
       playlists.remove(playlist);
@@ -4278,6 +4297,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> disconnectGoogle() async {
+    final token = googleToken;
+    if (token != null) {
+      // Revoke at Google so the grant is gone, not just forgotten locally.
+      await youtubeAccountService.revoke(
+        token.refreshToken ?? token.accessToken,
+      );
+    }
     googleToken = null;
     googleAccountName = '';
     await _secureStore.delete(_googleTokenKey);

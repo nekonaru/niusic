@@ -1,5 +1,15 @@
 # Changelog
 
+## v47.0.0
+
+Faster imports and safer disconnect.
+
+### Improvements
+
+- **Faster imports.** Songs are matched to YouTube three at a time, and the playlist keeps the original order.
+- **Better match fallback.** If a search finds nothing, it retries with the title cleaned of "(feat ...)", "[Official Video]", and similar noise.
+- **Google disconnect revokes access.** Disconnecting a Google account revokes the token at Google instead of only forgetting it locally.
+
 ## v46.0.0
 
 Account polish.
