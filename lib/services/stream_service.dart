@@ -474,6 +474,20 @@ class StreamService {
     _urlCache.remove(videoId);
   }
 
+  /// Resolves a URL ahead of time so the next track starts without the
+  /// manifest round trip. Failures are ignored; playback retries anyway.
+  Future<void> prefetch(String videoId) async {
+    final cached = _urlCache[videoId];
+    if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
+      return;
+    }
+    try {
+      await resolveAudioUrl(videoId);
+    } catch (_) {
+      // Prefetch is best effort.
+    }
+  }
+
   void dispose() {
     _http.close();
     _client.close();

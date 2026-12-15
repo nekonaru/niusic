@@ -21,6 +21,7 @@ import '../models/video_result.dart';
 import 'audio_handler.dart';
 import 'chart_service.dart';
 import 'download_service.dart';
+import 'library_import.dart';
 import 'library_merge.dart';
 import 'library_sort.dart';
 import 'lyrics_service.dart';
@@ -1812,6 +1813,7 @@ class AppState extends ChangeNotifier {
     // can never override the track the user picked last.
     final token = _playRequest.begin();
     unawaited(_ensureNotificationPermission());
+    _prefetchAfter(index);
     // A gapless source is already loaded. Move inside it instead of rebuilding
     // the whole audio source. The currentIndex stream mirrors the move.
     if (_gaplessActive && _gaplessSignatureMatches()) {
@@ -1860,6 +1862,20 @@ class AppState extends ChangeNotifier {
       await _playTrack(track);
     });
     notifyListeners();
+  }
+
+  /// Warms the URL cache for the track after [index], so pressing next on an
+  /// online track does not wait for the manifest request.
+  void _prefetchAfter(int index) {
+    if (queue.length < 2) return;
+    final nextTrack = queue[(index + 1) % queue.length];
+    final videoId = nextTrack.videoId;
+    if (videoId == null ||
+        videoId.startsWith('radio:') ||
+        nextTrack.isDownloaded) {
+      return;
+    }
+    unawaited(streamService.prefetch(videoId));
   }
 
   /// Runs playback work one request at a time. A queued request whose token is
@@ -3450,6 +3466,76 @@ class AppState extends ChangeNotifier {
       if (out.length >= limit) break;
     }
     return out;
+  }
+
+  /// Imports songs from an exported streaming library. Each song is matched
+  /// to the local library first, then to YouTube, and added to a new playlist.
+  /// Returns how many were matched or failed, plus the playlist.
+  Future<({int matched, int failed, Playlist? playlist})> importExternalSongs(
+    List<ImportedSong> songs, {
+    String? playlistName,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    if (songs.isEmpty) {
+      return (matched: 0, failed: 0, playlist: null);
+    }
+    final playlist = await createPlaylist(playlistName ?? 'Imported');
+    final byKey = <String, Track>{
+      for (final track in library)
+        '${track.title.toLowerCase()}|${(track.author ?? '').toLowerCase()}':
+            track,
+    };
+    var matched = 0;
+    var failed = 0;
+    for (var i = 0; i < songs.length; i++) {
+      final song = songs[i];
+      try {
+        Track? track = byKey[song.key];
+        if (track == null) {
+          final found = await streamService.search(
+            '${song.title} ${song.artist}'.trim(),
+            maxResults: 3,
+          );
+          if (found.isNotEmpty) {
+            final video = found.first;
+            final created = Track.remote(
+              videoId: video.videoId,
+              title: song.title.isEmpty ? video.title : song.title,
+              author: song.artist.isEmpty ? video.author : song.artist,
+              thumbnailUrl: video.thumbnailUrl,
+              durationSeconds: video.durationSeconds,
+            );
+            if (library.indexWhere((t) => t.id == created.id) < 0) {
+              library.add(created);
+              _libraryIndex[created.id] = library.length - 1;
+              _lowerTitles[created.id] = created.title.toLowerCase();
+            }
+            track = created;
+            byKey[song.key] = created;
+          }
+        }
+        if (track != null) {
+          playlist.add(track);
+          matched++;
+        } else {
+          failed++;
+        }
+      } catch (_) {
+        failed++;
+      }
+      onProgress?.call(i + 1, songs.length);
+    }
+    if (matched == 0) {
+      playlists.remove(playlist);
+    }
+    await _saveLibrary();
+    await _savePlaylists();
+    notifyListeners();
+    return (
+      matched: matched,
+      failed: failed,
+      playlist: matched == 0 ? null : playlist,
+    );
   }
 
   /// Plays [track] if it is already queued. Otherwise starts it with

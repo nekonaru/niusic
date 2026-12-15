@@ -114,6 +114,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | **Aksi hasil pencarian** | Antrekan, unduh, atau simpan hasil pencarian ke playlist dari menunya, dengan durasi ditampilkan. |
 | **Cache streaming** | Audio online di-cache untuk diputar ulang, dipangkas otomatis, dan dibersihkan dari Pengaturan. |
 | **Pemulihan stream** | URL stream kedaluwarsa di-resolve ulang dan dicoba sekali lagi otomatis. |
+| **Lagu berikutnya instan** | URL stream lagu berikutnya di-resolve di latar belakang saat lagu aktif diputar. |
 
 ### Penemuan Online
 
@@ -156,6 +157,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | **Pembaruan antrean** | Simpan antrean sebagai playlist dan bersihkan seluruhnya. |
 | **Pembuat smart playlist** | Buat playlist dari aturan pada judul, artis, album, genre, tahun, durasi, terunduh, atau favorit. |
 | **Impor dan ekspor M3U** | Impor file M3U atau M3U8 sebagai playlist, dan ekspor playlist mana pun untuk pemutar lain. |
+| **Impor library streaming** | Bawa ekspor Spotify atau YouTube Music (CSV atau JSON Takeout) ke playlist dengan mencocokkan tiap lagu di YouTube, lengkap dengan progres dan ringkasan cocok atau gagal. |
 | **Tab antrean dan undo** | Tab Antrian dan Riwayat, undo untuk lagu yang dilepas, dan hapus riwayat. |
 | **Pengaturan** | Ganti bahasa, tema, aksen, volume, kecepatan putar, equalizer, dan hapus data lokal. |
 

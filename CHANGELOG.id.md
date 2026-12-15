@@ -1,5 +1,18 @@
 # Changelog
 
+## v42.0.0
+
+Jembatan library streaming.
+
+### Fitur baru
+
+- **Impor dari Spotify dan YouTube Music.** Pilih ekspor CSV atau JSON Takeout, lalu Niusic mencocokkan tiap lagu di YouTube ke playlist baru, dengan dialog progres dan ringkasan cocok atau gagal.
+- **Cocokkan ke library dulu.** Lagu yang sudah ada di perpustakaan dipakai ulang tanpa dicari lagi, dan duplikat dibuang.
+
+### Peningkatan
+
+- **Pindah lagu lebih cepat.** URL stream lagu berikutnya di-resolve di latar belakang saat lagu aktif diputar.
+
 ## v41.0.0
 
 Layar online.

@@ -1,5 +1,18 @@
 # Changelog
 
+## v42.0.0
+
+Streaming library bridge.
+
+### New features
+
+- **Import from Spotify and YouTube Music.** Pick a CSV or Takeout JSON export and Niusic matches each song on YouTube into a new playlist, with a progress dialog and a matched or failed summary.
+- **Library-first matching.** Songs already in the library are reused instead of searched again, and duplicates are dropped.
+
+### Improvements
+
+- **Faster track changes.** The next track's stream URL is resolved in the background while the current one plays.
+
 ## v41.0.0
 
 Online screens.

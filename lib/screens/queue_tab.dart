@@ -389,6 +389,13 @@ class PlaylistsScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.library_add_outlined),
+                title: Text(strings.importLibrary),
+                subtitle: Text(strings.importLibraryDesc),
+                onTap: () => _importLibrary(context),
+              ),
             ],
           ),
         ),
@@ -634,6 +641,66 @@ class PlaylistsScreen extends StatelessWidget {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.importedPlaylist)));
+    }
+  }
+
+  /// Imports a Spotify or YouTube Music export and matches it to YouTube.
+  Future<void> _importLibrary(BuildContext context) async {
+    List<PlatformFile> files;
+    try {
+      files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>['csv', 'json', 'txt'],
+      );
+    } catch (_) {
+      return;
+    }
+    if (files.isEmpty) {
+      return;
+    }
+    final file = files.first;
+    final bytes = await file.readAsBytes();
+    final songs = parseLibraryExport(
+      utf8.decode(bytes, allowMalformed: true),
+      fileName: file.name,
+    );
+    if (songs.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.importFailed)));
+      }
+      return;
+    }
+    final name = file.name.replaceAll(
+      RegExp(r'\.(csv|json|txt)$', caseSensitive: false),
+      '',
+    );
+    if (!context.mounted) {
+      return;
+    }
+    final progress = ValueNotifier<(int, int)>((0, songs.length));
+    final future = state.importExternalSongs(
+      songs,
+      playlistName: name,
+      onProgress: (done, total) => progress.value = (done, total),
+    );
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _ImportProgressDialog(
+        progress: progress,
+        importFuture: future,
+        strings: strings,
+      ),
+    );
+    final result = await future;
+    progress.dispose();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.importResult(result.matched, result.failed)),
+        ),
+      );
     }
   }
 
@@ -1060,6 +1127,57 @@ class _SmartPlaylistDialogState extends State<_SmartPlaylistDialog> {
           child: Text(strings.create),
         ),
       ],
+    );
+  }
+}
+
+/// Blocks the screen while an imported library is matched to YouTube and
+/// closes itself when the import finishes.
+class _ImportProgressDialog extends StatefulWidget {
+  const _ImportProgressDialog({
+    required this.progress,
+    required this.importFuture,
+    required this.strings,
+  });
+
+  final ValueNotifier<(int, int)> progress;
+  final Future<({int matched, int failed, Playlist? playlist})> importFuture;
+  final AppStrings strings;
+
+  @override
+  State<_ImportProgressDialog> createState() => _ImportProgressDialogState();
+}
+
+class _ImportProgressDialogState extends State<_ImportProgressDialog> {
+  @override
+  void initState() {
+    super.initState();
+    widget.importFuture.whenComplete(() {
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.strings.importingLibrary),
+      content: ValueListenableBuilder<(int, int)>(
+        valueListenable: widget.progress,
+        builder: (context, value, child) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LinearProgressIndicator(
+                value: value.$2 > 0 ? value.$1 / value.$2 : null,
+              ),
+              const SizedBox(height: 12),
+              Text('${value.$1} / ${value.$2}'),
+            ],
+          );
+        },
+      ),
     );
   }
 }

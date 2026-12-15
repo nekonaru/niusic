@@ -263,6 +263,16 @@ class AppStrings {
   String get importedPlaylist =>
       isId ? 'Playlist diimpor.' : 'Playlist imported.';
   String get playlistSaved => isId ? 'Playlist disimpan.' : 'Playlist saved.';
+  String get importLibrary =>
+      isId ? 'Impor dari Spotify / YT Music' : 'Import from Spotify / YT Music';
+  String get importLibraryDesc => isId
+      ? 'File CSV atau JSON hasil ekspor playlist dan riwayat.'
+      : 'Exported playlist or history CSV and JSON files.';
+  String get importingLibrary =>
+      isId ? 'Mengimpor perpustakaan' : 'Importing library';
+  String importResult(int matched, int failed) => isId
+      ? '$matched lagu cocok, $failed gagal.'
+      : '$matched songs matched, $failed failed.';
   String get exportFailed =>
       isId ? 'Gagal membagikan file.' : 'Could not share the file.';
   String get backupImportFailed =>
