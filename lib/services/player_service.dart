@@ -3510,10 +3510,23 @@ class AppState extends ChangeNotifier {
         if (track == null) {
           final found = await streamService.search(
             '${song.title} ${song.artist}'.trim(),
-            maxResults: 3,
+            maxResults: 5,
           );
           if (found.isNotEmpty) {
-            final video = found.first;
+            // Pick the candidate whose title and duration fit best instead of
+            // trusting the first result.
+            final best = bestMatchIndex(
+              song,
+              <({String title, String author, int? durationSeconds})>[
+                for (final video in found)
+                  (
+                    title: video.title,
+                    author: video.author,
+                    durationSeconds: video.durationSeconds,
+                  ),
+              ],
+            );
+            final video = found[best < 0 ? 0 : best];
             final created = Track.remote(
               videoId: video.videoId,
               title: song.title.isEmpty ? video.title : song.title,

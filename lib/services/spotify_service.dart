@@ -83,7 +83,14 @@ class SpotifyService {
               .where((name) => name.isNotEmpty)
               .join(', ')
         : '';
-    return ImportedSong(title: title.trim(), artist: artist);
+    final durationMs = raw['duration_ms'];
+    return ImportedSong(
+      title: title.trim(),
+      artist: artist,
+      durationSeconds: durationMs is num && durationMs > 0
+          ? (durationMs / 1000).round()
+          : null,
+    );
   }
 
   Future<List<ImportedSong>> _paged(

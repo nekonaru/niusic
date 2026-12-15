@@ -1,5 +1,13 @@
 # Changelog
 
+## v44.0.0
+
+Pencocokan library lebih pintar.
+
+### Peningkatan
+
+- **Pencocokan YouTube lebih baik.** Lagu hasil impor kini memilih hasil pencarian yang judul, artis, dan durasinya paling cocok, bukan selalu yang pertama. Durasi dibaca dari ekspor Spotify dan Takeout.
+
 ## v43.1.0
 
 Spotify di Android dan impor playlist.

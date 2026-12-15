@@ -1,5 +1,13 @@
 # Changelog
 
+## v44.0.0
+
+Smarter library matching.
+
+### Improvements
+
+- **Better YouTube matching.** Imported songs now prefer the search result whose title, artist, and duration fit best instead of always taking the first one. Durations are read from the Spotify and Takeout exports.
+
 ## v43.1.0
 
 Spotify on Android and playlist import.
