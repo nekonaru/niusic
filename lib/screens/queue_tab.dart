@@ -696,13 +696,12 @@ class PlaylistsScreen extends StatelessWidget {
     );
     final result = await future;
     progress.dispose();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(strings.importResult(result.matched, result.failed)),
-        ),
-      );
-    }
+    if (!context.mounted) return;
+    final message = result.matched + result.failed == 0
+        ? strings.actionFailed
+        : strings.importResult(result.matched, result.failed);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _smartDialog(BuildContext context) async {

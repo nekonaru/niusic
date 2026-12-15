@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '47.0.0';
-  static const String buildNumber = '82';
+  static const String version = '48.0.0';
+  static const String buildNumber = '83';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -65,11 +65,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final result = await future;
     progress.dispose();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(strings.importResult(result.matched, result.failed)),
-      ),
-    );
+    // 0 matched and 0 failed means the account token was gone, not that the
+    // import succeeded with nothing.
+    final message = result.matched + result.failed == 0
+        ? strings.actionFailed
+        : strings.importResult(result.matched, result.failed);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _importSpotifyLiked() {

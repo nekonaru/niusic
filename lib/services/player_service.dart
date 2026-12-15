@@ -3584,12 +3584,17 @@ class AppState extends ChangeNotifier {
     var matched = 0;
     for (final track in matchedTracks) {
       if (track != null) {
+        final before = playlist.length;
         playlist.add(track);
-        matched++;
+        // Count only what actually entered the playlist, so duplicates are
+        // not reported as matched twice.
+        if (playlist.length > before) matched++;
       }
     }
     if (matched == 0) {
       playlists.remove(playlist);
+    } else {
+      playlist.coverTrackId ??= playlist.trackIds.first;
     }
     await _saveLibrary();
     await _savePlaylists();
@@ -4123,26 +4128,37 @@ class AppState extends ChangeNotifier {
 
   // Pending OAuth redirect on Android, completed by the intent handler.
   Completer<String>? _oauthRedirect;
+  // One login at a time: both providers use the same loopback port and the
+  // same Android redirect completer.
+  bool _loginInProgress = false;
 
   /// Runs the Spotify login. Uses a loopback server on desktop and a custom
   /// scheme on Android. Returns false when cancelled, unsupported, or not
   /// configured.
   Future<bool> connectSpotify() async {
-    if (spotifyClientId.isEmpty) {
+    if (spotifyClientId.isEmpty || _loginInProgress) {
       return false;
     }
     OAuthToken? token;
-    if (Platform.isAndroid) {
-      token = await _androidSpotifyLogin();
-    } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-      token = await runLoopbackLogin(
-        authorizeEndpoint: SpotifyService.authorizeEndpoint,
-        tokenEndpoint: SpotifyService.tokenEndpoint,
-        clientId: spotifyClientId,
-        redirectUri: SpotifyService.desktopRedirectUri,
-        port: SpotifyService.desktopPort,
-        scopes: SpotifyService.scopes,
-      );
+    _loginInProgress = true;
+    try {
+      if (Platform.isAndroid) {
+        token = await _androidSpotifyLogin();
+      } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+        token = await runLoopbackLogin(
+          authorizeEndpoint: SpotifyService.authorizeEndpoint,
+          tokenEndpoint: SpotifyService.tokenEndpoint,
+          clientId: spotifyClientId,
+          redirectUri: SpotifyService.desktopRedirectUri,
+          port: SpotifyService.desktopPort,
+          scopes: SpotifyService.scopes,
+        );
+      }
+    } catch (_) {
+      // Port busy or browser unavailable.
+      token = null;
+    } finally {
+      _loginInProgress = false;
     }
     if (token == null) {
       return false;
@@ -4232,6 +4248,9 @@ class AppState extends ChangeNotifier {
       await _storeSpotifyToken(refreshed);
       return refreshed.accessToken;
     } catch (_) {
+      // The refresh token is no longer valid. Reflect that in the UI instead
+      // of pretending the account is still connected.
+      await disconnectSpotify();
       return null;
     }
   }
@@ -4315,24 +4334,31 @@ class AppState extends ChangeNotifier {
   /// Runs the Google login. Desktop uses a loopback redirect, Android uses
   /// the shared `niusic-oauth://callback` scheme.
   Future<bool> connectGoogle() async {
-    if (googleClientId.isEmpty) {
+    if (googleClientId.isEmpty || _loginInProgress) {
       return false;
     }
     OAuthToken? token;
-    if (Platform.isAndroid) {
-      token = await _androidGoogleLogin();
-    } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-      const redirect = 'http://127.0.0.1:8888/callback';
-      token = await runLoopbackLogin(
-        authorizeEndpoint: YoutubeAccountService.authorizeEndpoint,
-        tokenEndpoint: YoutubeAccountService.tokenEndpoint,
-        clientId: googleClientId,
-        clientSecret: googleClientSecret.isEmpty ? null : googleClientSecret,
-        redirectUri: redirect,
-        port: 8888,
-        scopes: YoutubeAccountService.scopes,
-        extraParams: YoutubeAccountService.authParams,
-      );
+    _loginInProgress = true;
+    try {
+      if (Platform.isAndroid) {
+        token = await _androidGoogleLogin();
+      } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+        const redirect = 'http://127.0.0.1:8888/callback';
+        token = await runLoopbackLogin(
+          authorizeEndpoint: YoutubeAccountService.authorizeEndpoint,
+          tokenEndpoint: YoutubeAccountService.tokenEndpoint,
+          clientId: googleClientId,
+          clientSecret: googleClientSecret.isEmpty ? null : googleClientSecret,
+          redirectUri: redirect,
+          port: 8888,
+          scopes: YoutubeAccountService.scopes,
+          extraParams: YoutubeAccountService.authParams,
+        );
+      }
+    } catch (_) {
+      token = null;
+    } finally {
+      _loginInProgress = false;
     }
     if (token == null) {
       return false;
@@ -4404,6 +4430,7 @@ class AppState extends ChangeNotifier {
       await _storeGoogleToken(refreshed);
       return refreshed.accessToken;
     } catch (_) {
+      await disconnectGoogle();
       return null;
     }
   }

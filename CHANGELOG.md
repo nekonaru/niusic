@@ -1,5 +1,20 @@
 # Changelog
 
+## v48.0.0
+
+Account edge cases.
+
+### Bug fixes
+
+- **One login at a time.** Starting a second login while one is waiting on the browser is ignored instead of fighting over the same port and redirect.
+- **Login failures are reported.** A busy port or browser error shows the login message instead of an unhandled error.
+- **Expired sessions disconnect.** When a token can no longer be refreshed, the card switches to not connected instead of pretending it is still signed in.
+- **Honest import summary.** An import that matched nothing because the session was gone shows an action failed message, not 0 matched 0 failed.
+
+### Improvements
+
+- **Imported playlists get a cover** from their first matched track, and the matched count only counts unique additions.
+
 ## v47.0.0
 
 Faster imports and safer disconnect.

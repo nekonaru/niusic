@@ -1,5 +1,20 @@
 # Changelog
 
+## v48.0.0
+
+Kasus tepi akun.
+
+### Perbaikan bug
+
+- **Satu login sekaligus.** Memulai login kedua saat satu masih menunggu browser diabaikan, tidak lagi berebut port dan redirect yang sama.
+- **Kegagalan login dilaporkan.** Port terpakai atau error browser menampilkan pesan login, bukan error tak tertangani.
+- **Sesi kedaluwarsa memutus koneksi.** Saat token tidak bisa di-refresh lagi, kartu berubah ke belum terhubung, tidak berpura pura masih masuk.
+- **Ringkasan impor jujur.** Impor yang tidak mencocokkan apa pun karena sesi hilang menampilkan pesan aksi gagal, bukan 0 cocok 0 gagal.
+
+### Peningkatan
+
+- **Playlist hasil impor mendapat sampul** dari lagu pertama yang cocok, dan jumlah cocok hanya menghitung tambahan unik.
+
 ## v47.0.0
 
 Impor lebih cepat dan disconnect lebih aman.
