@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '43.0.0';
-  static const String buildNumber = '77';
+  static const String version = '43.1.0';
+  static const String buildNumber = '78';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,20 +43,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _importSpotifyLiked() async {
+  /// Shows the progress dialog while [task] runs, then the result summary.
+  Future<void> _runImport(
+    Future<({int matched, int failed, Playlist? playlist})> Function(
+      ValueNotifier<(int, int)> progress,
+    )
+    task,
+  ) async {
     final progress = ValueNotifier<(int, int)>((0, 0));
-    final future = () async {
-      final token = await state.validSpotifyToken();
-      if (token == null) {
-        return (matched: 0, failed: 0, playlist: null);
-      }
-      final songs = await state.spotifyService.likedSongs(token);
-      return state.importExternalSongs(
-        songs,
-        playlistName: 'Spotify Liked',
-        onProgress: (done, total) => progress.value = (done, total),
-      );
-    }();
+    final future = task(progress);
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -74,6 +69,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Text(strings.importResult(result.matched, result.failed)),
       ),
     );
+  }
+
+  Future<void> _importSpotifyLiked() {
+    return _runImport((progress) async {
+      final token = await state.validSpotifyToken();
+      if (token == null) {
+        return (matched: 0, failed: 0, playlist: null);
+      }
+      final songs = await state.spotifyService.likedSongs(token);
+      return state.importExternalSongs(
+        songs,
+        playlistName: 'Spotify Liked',
+        onProgress: (done, total) => progress.value = (done, total),
+      );
+    });
+  }
+
+  Future<void> _importSpotifyPlaylist() async {
+    final token = await state.validSpotifyToken();
+    if (token == null || !mounted) return;
+    List<SpotifyCollection> collections;
+    try {
+      collections = await state.spotifyService.playlists(token);
+    } catch (_) {
+      collections = <SpotifyCollection>[];
+    }
+    if (!mounted) return;
+    if (collections.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.noResults)));
+      return;
+    }
+    final picked = await showModalBottomSheet<SpotifyCollection>(
+      context: context,
+      builder: (context) => ListView.builder(
+        shrinkWrap: true,
+        itemCount: collections.length,
+        itemBuilder: (context, index) {
+          final collection = collections[index];
+          return ListTile(
+            title: Text(collection.name),
+            subtitle: Text('${collection.total} ${strings.tracksCount}'),
+            onTap: () => Navigator.pop(context, collection),
+          );
+        },
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _runImport((progress) async {
+      final fresh = await state.validSpotifyToken();
+      if (fresh == null) {
+        return (matched: 0, failed: 0, playlist: null);
+      }
+      final songs = await state.spotifyService.playlistTracks(fresh, picked.id);
+      return state.importExternalSongs(
+        songs,
+        playlistName: picked.name,
+        onProgress: (done, total) => progress.value = (done, total),
+      );
+    });
   }
 
   AppStrings get strings => widget.strings;
@@ -1011,8 +1066,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Text(strings.spotifyDisconnect),
                       )
                     : FilledButton(
-                        onPressed:
-                            Platform.isAndroid || state.spotifyClientId.isEmpty
+                        onPressed: state.spotifyClientId.isEmpty
                             ? null
                             : _connectSpotify,
                         child: Text(strings.spotifyConnect),
@@ -1049,20 +1103,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       )
                     else
                       Text(
-                        strings.spotifyRedirectHint,
+                        Platform.isAndroid
+                            ? strings.spotifyRedirectHintAndroid
+                            : strings.spotifyRedirectHint,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    if (Platform.isAndroid) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        strings.spotifyDesktopOnly,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -1073,6 +1120,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(strings.spotifyImportLiked),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _importSpotifyLiked,
+                ),
+                _divider(),
+                ListTile(
+                  leading: const Icon(Icons.queue_music),
+                  title: Text(strings.spotifyImportPlaylist),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _importSpotifyPlaylist,
                 ),
               ],
             ],

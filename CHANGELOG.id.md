@@ -1,5 +1,14 @@
 # Changelog
 
+## v43.1.0
+
+Spotify di Android dan impor playlist.
+
+### Fitur baru
+
+- **Login Spotify di Android.** Login terbuka di browser dan kembali lewat tautan `niusic-oauth://callback`.
+- **Impor playlist Spotify.** Pilih playlist tersimpan mana pun dan impor sebagai playlist Niusic.
+
 ## v43.0.0
 
 Fondasi akun Spotify.

@@ -520,14 +520,16 @@ class AppStrings {
       ? 'Tambahkan redirect URI http://127.0.0.1:8888/callback di aplikasi Spotify kamu.'
       : 'Add the redirect URI http://127.0.0.1:8888/callback to your Spotify app.';
   String get spotifyConnect => isId ? 'Hubungkan' : 'Connect';
+  String get spotifyRedirectHintAndroid => isId
+      ? 'Tambahkan redirect URI niusic-oauth://callback di aplikasi Spotify kamu.'
+      : 'Add the redirect URI niusic-oauth://callback to your Spotify app.';
+  String get spotifyImportPlaylist =>
+      isId ? 'Impor playlist Spotify' : 'Import a Spotify playlist';
   String get spotifyDisconnect => isId ? 'Putuskan' : 'Disconnect';
   String get spotifyConnected => isId ? 'Terhubung' : 'Connected';
   String get spotifyNotConnected => isId ? 'Belum terhubung' : 'Not connected';
   String get spotifyImportLiked =>
       isId ? 'Impor lagu yang disukai' : 'Import liked songs';
-  String get spotifyDesktopOnly => isId
-      ? 'Login Spotify baru tersedia di desktop.'
-      : 'Spotify login is available on desktop only.';
   String get spotifyLoginFailed =>
       isId ? 'Login dibatalkan atau gagal.' : 'Login was cancelled or failed.';
   String get spotifyWaiting => isId

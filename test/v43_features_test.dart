@@ -178,6 +178,54 @@ void main() {
     );
   });
 
+  test('complete login exchanges the code with the service client', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(<String, dynamic>{'access_token': 'tok', 'expires_in': 10}),
+        200,
+      );
+    });
+    final service = SpotifyService(client: client);
+    final token = await service.completeLogin(
+      code: 'c',
+      verifier: 'v',
+      redirectUri: 'r',
+      clientId: 'cid',
+    );
+    expect(token.accessToken, 'tok');
+    expect(captured.bodyFields['code'], 'c');
+    expect(captured.bodyFields['code_verifier'], 'v');
+  });
+
+  test('spotify playlists are parsed', () async {
+    final client = MockClient(
+      (_) async => http.Response(
+        jsonEncode(<String, dynamic>{
+          'items': <dynamic>[
+            {
+              'id': 'p1',
+              'name': 'Mix',
+              'tracks': {'total': 12},
+            },
+            {
+              'id': 'p2',
+              'name': 'Chill',
+              'tracks': {'total': 3},
+            },
+          ],
+        }),
+        200,
+      ),
+    );
+    final service = SpotifyService(client: client);
+    final playlists = await service.playlists('token');
+    expect(playlists.length, 2);
+    expect(playlists.first.name, 'Mix');
+    expect(playlists.first.total, 12);
+  });
+
   test('spotify client id persists', () async {
     final state = AppState();
     addTearDown(state.dispose);

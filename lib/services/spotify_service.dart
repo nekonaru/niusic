@@ -152,6 +152,24 @@ class SpotifyService {
     return _paged('/playlists/$playlistId/tracks', token, max: max);
   }
 
+  /// Exchanges an authorization code using this service's client. Used by the
+  /// Android custom scheme login, where the code arrives through an intent.
+  Future<OAuthToken> completeLogin({
+    required String code,
+    required String verifier,
+    required String redirectUri,
+    required String clientId,
+  }) {
+    return exchangeCode(
+      client: _client,
+      tokenEndpoint: tokenEndpoint,
+      clientId: clientId,
+      code: code,
+      verifier: verifier,
+      redirectUri: redirectUri,
+    );
+  }
+
   /// Refreshes [current] with the provider token endpoint.
   Future<OAuthToken> refresh(OAuthToken current, String clientId) {
     return refreshToken(

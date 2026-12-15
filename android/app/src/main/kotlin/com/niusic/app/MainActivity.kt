@@ -69,6 +69,11 @@ class MainActivity : AudioServiceActivity() {
 
     private fun handleIncomingAudio(incoming: Intent?) {
         val uri = incomingUri(incoming) ?: return
+        if (uri.scheme == "niusic-oauth") {
+            // OAuth redirect: hand the full URL back to the login flow.
+            intentChannel?.invokeMethod("oauthRedirect", uri.toString(), null)
+            return
+        }
         ioExecutor.execute {
             try {
                 val dir = File(filesDir, "incoming")
@@ -194,6 +199,19 @@ class MainActivity : AudioServiceActivity() {
         this.intentChannel = intentChannel
         intentChannel.setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "openUrl" -> {
+                        val url = call.argument<String>("url")
+                        if (url != null) {
+                            try {
+                                startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                )
+                            } catch (_: Exception) {
+                                // No browser available.
+                            }
+                        }
+                        result.success(null)
+                    }
                     "getPending" -> {
                         val prefs = getSharedPreferences(
                             "FlutterSharedPreferences",

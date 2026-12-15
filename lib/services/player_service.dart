@@ -1062,6 +1062,12 @@ class AppState extends ChangeNotifier {
         // 'incoming' is a copied Android file, 'incomingPath' is a real
         // Windows path forwarded by a second launch.
         await openExternalFiles(<String>[call.arguments as String]);
+      } else if (call.method == 'oauthRedirect' && call.arguments is String) {
+        final pending = _oauthRedirect;
+        _oauthRedirect = null;
+        if (pending != null && !pending.isCompleted) {
+          pending.complete(call.arguments as String);
+        }
       }
     });
   }
@@ -4055,28 +4061,77 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Runs the Spotify login with a loopback redirect. Desktop only for now.
-  /// Returns false when cancelled, unsupported, or not configured.
+  // Pending OAuth redirect on Android, completed by the intent handler.
+  Completer<String>? _oauthRedirect;
+
+  /// Runs the Spotify login. Uses a loopback server on desktop and a custom
+  /// scheme on Android. Returns false when cancelled, unsupported, or not
+  /// configured.
   Future<bool> connectSpotify() async {
-    if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
-      return false;
-    }
     if (spotifyClientId.isEmpty) {
       return false;
     }
-    final token = await runLoopbackLogin(
-      authorizeEndpoint: SpotifyService.authorizeEndpoint,
-      tokenEndpoint: SpotifyService.tokenEndpoint,
-      clientId: spotifyClientId,
-      redirectUri: SpotifyService.desktopRedirectUri,
-      port: SpotifyService.desktopPort,
-      scopes: SpotifyService.scopes,
-    );
+    OAuthToken? token;
+    if (Platform.isAndroid) {
+      token = await _androidSpotifyLogin();
+    } else if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      token = await runLoopbackLogin(
+        authorizeEndpoint: SpotifyService.authorizeEndpoint,
+        tokenEndpoint: SpotifyService.tokenEndpoint,
+        clientId: spotifyClientId,
+        redirectUri: SpotifyService.desktopRedirectUri,
+        port: SpotifyService.desktopPort,
+        scopes: SpotifyService.scopes,
+      );
+    }
     if (token == null) {
       return false;
     }
     await _storeSpotifyToken(token);
     return true;
+  }
+
+  /// Opens the Spotify login in the browser and waits for the
+  /// `niusic-oauth://callback` intent that MainActivity forwards back.
+  Future<OAuthToken?> _androidSpotifyLogin() async {
+    const redirect = 'niusic-oauth://callback';
+    final pkce = generatePkce();
+    final state = generateState();
+    final url = buildAuthUrl(
+      authorizeEndpoint: SpotifyService.authorizeEndpoint,
+      clientId: spotifyClientId,
+      redirectUri: redirect,
+      state: state,
+      challenge: pkce.challenge,
+      scopes: SpotifyService.scopes,
+    );
+    final completer = Completer<String>();
+    _oauthRedirect = completer;
+    try {
+      await _intentChannel.invokeMethod<void>('openUrl', <String, String>{
+        'url': url,
+      });
+      final callback = await completer.future.timeout(
+        const Duration(minutes: 5),
+        onTimeout: () => '',
+      );
+      final parsed = parseRedirect(callback);
+      if (parsed == null || parsed.code == null || parsed.state != state) {
+        return null;
+      }
+      return await spotifyService.completeLogin(
+        code: parsed.code!,
+        verifier: pkce.verifier,
+        redirectUri: redirect,
+        clientId: spotifyClientId,
+      );
+    } catch (_) {
+      return null;
+    } finally {
+      if (identical(_oauthRedirect, completer)) {
+        _oauthRedirect = null;
+      }
+    }
   }
 
   /// Access token, refreshed when it is about to expire.

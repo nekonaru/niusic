@@ -1,5 +1,14 @@
 # Changelog
 
+## v43.1.0
+
+Spotify on Android and playlist import.
+
+### New features
+
+- **Spotify login on Android.** The login opens in the browser and returns through the `niusic-oauth://callback` link.
+- **Import a Spotify playlist.** Pick any saved playlist and import it as a Niusic playlist.
+
 ## v43.0.0
 
 Spotify account foundation.
