@@ -1,5 +1,14 @@
 # Changelog
 
+## v40.0.0
+
+Identitas artis.
+
+### Peningkatan
+
+- **Lagu lokal menampilkan artisnya.** Subtitle dulu selalu nama file untuk lagu lokal, dan itu bocor ke notifikasi, mini player, serta daftar. Kini dipakai artis dari tag, dengan nama file hanya sebagai cadangan.
+- **Pencarian lirik memakai artis asli.** Pencarian lirik dan cache lirik massal memakai tag artis, bukan nama file, jadi lagu lokal jauh lebih sering menemukan liriknya.
+
 ## v39.0.0
 
 Polesan pencarian.

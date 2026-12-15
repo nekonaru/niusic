@@ -1,5 +1,14 @@
 # Changelog
 
+## v40.0.0
+
+Artist identity.
+
+### Improvements
+
+- **Local tracks show their artist.** The subtitle used to be the file name for every local track, which leaked into the notification, mini player, and lists. It now uses the tagged artist and only falls back to the file name.
+- **Lyrics search uses real artists.** Lyrics lookup and the batch lyrics cache query with the artist tag instead of the file name, so local songs find their lyrics far more often.
+
 ## v39.0.0
 
 Search polish.

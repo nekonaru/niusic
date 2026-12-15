@@ -61,6 +61,11 @@ class Track {
       }
       return videoId;
     }
+    // Local tracks: the tagged artist is more useful than the file name,
+    // which is only a fallback when no artist tag exists.
+    if (author != null && author!.isNotEmpty) {
+      return author;
+    }
     return fileName;
   }
 

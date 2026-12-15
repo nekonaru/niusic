@@ -35,7 +35,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
       unawaited(
         widget.state.setLyricsOffset(
           track.title,
-          track.subtitle ?? '',
+          track.author ?? '',
           _offsetSeconds,
         ),
       );
@@ -95,10 +95,10 @@ class _LyricsScreenState extends State<LyricsScreen> {
       final synced = syncedController.text.trim();
       await widget.state.cacheLyrics(
         track.title,
-        track.subtitle ?? '',
+        track.author ?? '',
         <String, dynamic>{
           'title': result?.title ?? track.title,
-          'artist': result?.artist ?? track.subtitle ?? '',
+          'artist': result?.artist ?? track.author ?? '',
           'plain': plainController.text,
           'synced': synced.isEmpty ? null : synced,
           'offset': _offsetSeconds,
@@ -108,7 +108,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
         setState(() {
           result = LyricsResult(
             title: result?.title ?? track.title,
-            artist: result?.artist ?? track.subtitle ?? '',
+            artist: result?.artist ?? track.author ?? '',
             plainLyrics: plainController.text,
             syncedLyrics: synced.isEmpty ? null : synced,
           );
@@ -185,11 +185,11 @@ class _LyricsScreenState extends State<LyricsScreen> {
       });
       return;
     }
-    final cached = widget.state.cachedLyrics(track.title, track.subtitle ?? '');
+    final cached = widget.state.cachedLyrics(track.title, track.author ?? '');
     if (cached != null) {
       final r = LyricsResult(
         title: cached['title'] as String? ?? track.title,
-        artist: cached['artist'] as String? ?? track.subtitle ?? '',
+        artist: cached['artist'] as String? ?? track.author ?? '',
         plainLyrics: cached['plain'] as String?,
         syncedLyrics: cached['synced'] as String?,
       );
@@ -209,13 +209,13 @@ class _LyricsScreenState extends State<LyricsScreen> {
     try {
       final r = await widget.state.lyricsService.fetch(
         track.title,
-        track.subtitle ?? '',
+        track.author ?? '',
       );
       if (!mounted) return;
       if (r != null) {
         await widget.state.cacheLyrics(
           track.title,
-          track.subtitle ?? '',
+          track.author ?? '',
           <String, dynamic>{
             'title': r.title,
             'artist': r.artist,

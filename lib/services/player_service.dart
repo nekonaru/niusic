@@ -3610,7 +3610,7 @@ class AppState extends ChangeNotifier {
       if (track.videoId?.startsWith('radio:') ?? false) {
         continue;
       }
-      final artist = track.subtitle ?? '';
+      final artist = track.author ?? '';
       if (cachedLyrics(track.title, artist) != null) {
         continue;
       }
@@ -3625,19 +3625,15 @@ class AppState extends ChangeNotifier {
       try {
         final result = await lyricsService.fetch(
           track.title,
-          track.subtitle ?? '',
+          track.author ?? '',
         );
         if (result != null) {
-          await cacheLyrics(
-            track.title,
-            track.subtitle ?? '',
-            <String, dynamic>{
-              'title': result.title,
-              'artist': result.artist,
-              'plain': result.plainLyrics,
-              'synced': result.syncedLyrics,
-            },
-          );
+          await cacheLyrics(track.title, track.author ?? '', <String, dynamic>{
+            'title': result.title,
+            'artist': result.artist,
+            'plain': result.plainLyrics,
+            'synced': result.syncedLyrics,
+          });
           saved++;
         }
       } catch (_) {
