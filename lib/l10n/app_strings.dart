@@ -506,6 +506,33 @@ class AppStrings {
   String get topAlbums => isId ? 'Album teratas' : 'Top albums';
   String get playsShort => isId ? 'putaran' : 'plays';
 
+  String get accountSection => isId ? 'Akun' : 'Account';
+  String get spotify => 'Spotify';
+  String get spotifyClientId =>
+      isId ? 'Spotify Client ID' : 'Spotify Client ID';
+  String get spotifyClientIdHint => isId
+      ? 'Dari dashboard developer Spotify'
+      : 'From the Spotify developer dashboard';
+  String get spotifyNotConfigured => isId
+      ? 'Isi Client ID untuk menghubungkan akun Spotify.'
+      : 'Add a Client ID to connect your Spotify account.';
+  String get spotifyRedirectHint => isId
+      ? 'Tambahkan redirect URI http://127.0.0.1:8888/callback di aplikasi Spotify kamu.'
+      : 'Add the redirect URI http://127.0.0.1:8888/callback to your Spotify app.';
+  String get spotifyConnect => isId ? 'Hubungkan' : 'Connect';
+  String get spotifyDisconnect => isId ? 'Putuskan' : 'Disconnect';
+  String get spotifyConnected => isId ? 'Terhubung' : 'Connected';
+  String get spotifyNotConnected => isId ? 'Belum terhubung' : 'Not connected';
+  String get spotifyImportLiked =>
+      isId ? 'Impor lagu yang disukai' : 'Import liked songs';
+  String get spotifyDesktopOnly => isId
+      ? 'Login Spotify baru tersedia di desktop.'
+      : 'Spotify login is available on desktop only.';
+  String get spotifyLoginFailed =>
+      isId ? 'Login dibatalkan atau gagal.' : 'Login was cancelled or failed.';
+  String get spotifyWaiting => isId
+      ? 'Menunggu login di browser...'
+      : 'Waiting for the login in your browser...';
   String get networkSection => isId ? 'Jaringan' : 'Network';
   String get networkInfo => isId
       ? 'Lagu lokal diputar tanpa jaringan. Streaming dan lirik online dipakai saat koneksi tersedia.'

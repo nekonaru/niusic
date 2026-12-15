@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '42.0.0';
-  static const String buildNumber = '76';
+  static const String version = '43.0.0';
+  static const String buildNumber = '77';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -22,6 +22,59 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _scanning = false;
   String? _scanMessage;
+  late final TextEditingController _spotifyController = TextEditingController(
+    text: state.spotifyClientId,
+  );
+
+  @override
+  void dispose() {
+    _spotifyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _connectSpotify() async {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(strings.spotifyWaiting)));
+    final ok = await state.connectSpotify();
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.spotifyLoginFailed)));
+    }
+  }
+
+  Future<void> _importSpotifyLiked() async {
+    final progress = ValueNotifier<(int, int)>((0, 0));
+    final future = () async {
+      final token = await state.validSpotifyToken();
+      if (token == null) {
+        return (matched: 0, failed: 0, playlist: null);
+      }
+      final songs = await state.spotifyService.likedSongs(token);
+      return state.importExternalSongs(
+        songs,
+        playlistName: 'Spotify Liked',
+        onProgress: (done, total) => progress.value = (done, total),
+      );
+    }();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _ImportProgressDialog(
+        progress: progress,
+        importFuture: future,
+        strings: strings,
+      ),
+    );
+    final result = await future;
+    progress.dispose();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(strings.importResult(result.matched, result.failed)),
+      ),
+    );
+  }
 
   AppStrings get strings => widget.strings;
   AppState get state => widget.state;
@@ -933,6 +986,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   }
                 },
               ),
+            ],
+          ),
+        ),
+        _label(context, strings.accountSection),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(
+                  Icons.music_note,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(strings.spotify),
+                subtitle: Text(
+                  state.spotifyConnected
+                      ? strings.spotifyConnected
+                      : strings.spotifyNotConnected,
+                ),
+                trailing: state.spotifyConnected
+                    ? TextButton(
+                        onPressed: state.disconnectSpotify,
+                        child: Text(strings.spotifyDisconnect),
+                      )
+                    : FilledButton(
+                        onPressed:
+                            Platform.isAndroid || state.spotifyClientId.isEmpty
+                            ? null
+                            : _connectSpotify,
+                        child: Text(strings.spotifyConnect),
+                      ),
+              ),
+              _divider(),
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: TextField(
+                  controller: _spotifyController,
+                  decoration: InputDecoration(
+                    labelText: strings.spotifyClientId,
+                    hintText: strings.spotifyClientIdHint,
+                  ),
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.save_outlined),
+                  tooltip: strings.save,
+                  onPressed: () =>
+                      state.setSpotifyClientId(_spotifyController.text),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (state.spotifyClientId.isEmpty)
+                      Text(
+                        strings.spotifyNotConfigured,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      Text(
+                        strings.spotifyRedirectHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (Platform.isAndroid) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        strings.spotifyDesktopOnly,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (state.spotifyConnected) ...[
+                _divider(),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: Text(strings.spotifyImportLiked),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _importSpotifyLiked,
+                ),
+              ],
             ],
           ),
         ),

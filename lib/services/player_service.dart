@@ -24,6 +24,10 @@ import 'download_service.dart';
 import 'library_import.dart';
 import 'library_merge.dart';
 import 'library_sort.dart';
+import 'oauth.dart';
+import 'oauth_flow.dart';
+import 'secure_token_store.dart';
+import 'spotify_service.dart';
 import 'lyrics_service.dart';
 import 'playback_queue.dart';
 import 'save_coalescer.dart';
@@ -93,6 +97,8 @@ const String _keyTrackStats = 'track_stats_v1';
 const String _keyLastPlayed = 'last_played_v1';
 const String _keySearchHistory = 'search_history_v1';
 const String _keyStorageCap = 'storage_cap_mb';
+const String _keySpotifyClientId = 'spotify_client_id';
+const String _spotifyTokenKey = 'niusic_spotify_token';
 const String _keyHighContrast = 'high_contrast';
 const String _keyHiddenHome = 'home_hidden_sections';
 const String _keyHomeOrder = 'home_section_order';
@@ -285,6 +291,8 @@ class AppState extends ChangeNotifier {
   final ChartService chartService;
   final RadioService radioService = RadioService();
   final SuggestionsService suggestionsService;
+  final SpotifyService spotifyService = SpotifyService();
+  final SecureTokenStore _secureStore = SecureTokenStore();
   final ScannerService scannerService = ScannerService();
 
   /// Handler that mirrors playback into the OS media notification.
@@ -712,6 +720,7 @@ class AppState extends ChangeNotifier {
     pitch = prefs.getDouble(_keyPitch) ?? 1;
     cacheOnlineAudio = prefs.getBool(_keyCacheOnline) ?? true;
     storageCapMb = prefs.getInt(_keyStorageCap) ?? 0;
+    spotifyClientId = prefs.getString(_keySpotifyClientId) ?? '';
     autoDownloadFavorites = prefs.getBool(_keyAutoDownloadFav) ?? false;
     immersivePlayer = prefs.getBool(_keyImmersive) ?? false;
     libraryGrid = prefs.getBool(_keyLibraryGrid) ?? false;
@@ -1002,6 +1011,7 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+    unawaited(_loadSpotifyToken());
     unawaited(_pruneStreamCache());
     unawaited(_configureAudioSession());
     unawaited(initScanner());
@@ -4000,6 +4010,113 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Spotify account -------------------------------------------------
+
+  /// Client ID from the user's Spotify developer app. Not a secret.
+  String spotifyClientId = '';
+
+  /// Access and refresh token. Kept in the platform keystore, never in
+  /// SharedPreferences or backups.
+  OAuthToken? spotifyToken;
+
+  bool get spotifyConnected => spotifyToken != null;
+
+  Future<void> setSpotifyClientId(String id) async {
+    spotifyClientId = id.trim();
+    final prefs = await _getPrefs();
+    await prefs.setString(_keySpotifyClientId, spotifyClientId);
+    notifyListeners();
+  }
+
+  Future<void> _loadSpotifyToken() async {
+    final raw = await _secureStore.read(_spotifyTokenKey);
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
+    try {
+      spotifyToken = OAuthToken.fromStoredJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
+      notifyListeners();
+    } catch (_) {
+      // Corrupt entry, ignore.
+    }
+  }
+
+  Future<void> _storeSpotifyToken(OAuthToken token) async {
+    spotifyToken = token;
+    await _secureStore.write(_spotifyTokenKey, jsonEncode(token.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> disconnectSpotify() async {
+    spotifyToken = null;
+    await _secureStore.delete(_spotifyTokenKey);
+    notifyListeners();
+  }
+
+  /// Runs the Spotify login with a loopback redirect. Desktop only for now.
+  /// Returns false when cancelled, unsupported, or not configured.
+  Future<bool> connectSpotify() async {
+    if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
+      return false;
+    }
+    if (spotifyClientId.isEmpty) {
+      return false;
+    }
+    final token = await runLoopbackLogin(
+      authorizeEndpoint: SpotifyService.authorizeEndpoint,
+      tokenEndpoint: SpotifyService.tokenEndpoint,
+      clientId: spotifyClientId,
+      redirectUri: SpotifyService.desktopRedirectUri,
+      port: SpotifyService.desktopPort,
+      scopes: SpotifyService.scopes,
+    );
+    if (token == null) {
+      return false;
+    }
+    await _storeSpotifyToken(token);
+    return true;
+  }
+
+  /// Access token, refreshed when it is about to expire.
+  Future<String?> validSpotifyToken() async {
+    final token = spotifyToken;
+    if (token == null) {
+      return null;
+    }
+    if (!token.isExpired) {
+      return token.accessToken;
+    }
+    if (token.refreshToken == null) {
+      await disconnectSpotify();
+      return null;
+    }
+    try {
+      final refreshed = await spotifyService.refresh(token, spotifyClientId);
+      await _storeSpotifyToken(refreshed);
+      return refreshed.accessToken;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Fetches the user's Spotify liked songs and imports them as a playlist.
+  Future<({int matched, int failed, Playlist? playlist})> importSpotifyLiked({
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final token = await validSpotifyToken();
+    if (token == null) {
+      return (matched: 0, failed: 0, playlist: null);
+    }
+    final songs = await spotifyService.likedSongs(token);
+    return importExternalSongs(
+      songs,
+      playlistName: 'Spotify Liked',
+      onProgress: onProgress,
+    );
+  }
+
   Future<void> toggle() async {
     if (isPlaying) {
       await player.pause();
@@ -4387,6 +4504,7 @@ class AppState extends ChangeNotifier {
     lyricsService.dispose();
     chartService.dispose();
     suggestionsService.dispose();
+    spotifyService.dispose();
     radioService.dispose();
     unawaited(scannerService.dispose());
     _sleepTimer?.cancel();

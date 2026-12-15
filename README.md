@@ -158,6 +158,7 @@ Niusic is a hybrid music player for Android and Windows: one Flutter codebase th
 | **Smart playlist builder** | Create playlists from rules on title, artist, album, genre, year, duration, downloaded, or favorite. |
 | **M3U import and export** | Import an M3U or M3U8 file as a playlist, and export any playlist for other players. |
 | **Streaming library import** | Bring a Spotify or YouTube Music export (CSV or Takeout JSON) into a playlist by matching each song on YouTube, with progress and a matched or failed summary. |
+| **Spotify account (desktop)** | Connect with your own Spotify Client ID through a PKCE login, import liked songs, and disconnect. Tokens stay in the platform keystore. |
 | **Queue tabs and undo** | Queue and History tabs, undo for removed tracks, and clear history. |
 | **Settings** | Switch language, theme, accent, volume, playback speed, equalizer, and clear local data. |
 

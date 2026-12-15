@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-12-13. Comparison: Niusic v42.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-12-13. Comparison: Niusic v43.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 
@@ -36,7 +36,7 @@ Date: 2026-12-13. Comparison: Niusic v42.0.0 against Auralys (Android Kotlin/Met
 ## Open, needs account access
 
 - **Discord presence and Listen Together.** Needs a Discord app registration and OAuth. The owner gives ideas only, so no account walkthrough is allowed. Recorded as Open: needs account access. Code is safe without it: no tokens are stored.
-- **Live Spotify and YouTube Music sync.** Importing an exported library (CSV or Takeout JSON) is implemented. Live sync of playlists, likes, and subscriptions needs OAuth or cookies and a registered developer app, so it stays Open: needs account access. No tokens are stored until that exists.
+- **Live Spotify and YouTube Music sync.** Importing an exported library (CSV or Takeout JSON) is implemented, and Spotify desktop login with the user's own Client ID can import liked songs. Google sign-in for YouTube Music, Android Spotify login, and continuous sync of playlists and subscriptions still need OAuth client setup and account access. Recorded as Open: needs account access.
 
 ## Not implemented
 

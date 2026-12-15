@@ -1,5 +1,19 @@
 # Changelog
 
+## v43.0.0
+
+Spotify account foundation.
+
+### New features
+
+- **Spotify connect on desktop.** Enter your own Spotify Client ID in Settings, connect through a PKCE loopback login, and disconnect at any time.
+- **Import liked songs.** Once connected, your Spotify liked songs are matched to YouTube and saved as a playlist.
+- **Secure token storage.** Access and refresh tokens live in the platform keystore, never in SharedPreferences or backups.
+
+### Notes
+
+- Spotify login needs your own Client ID and the redirect URI `http://127.0.0.1:8888/callback`. Android login is not wired yet.
+
 ## v42.0.0
 
 Streaming library bridge.

@@ -158,6 +158,7 @@ Niusic adalah pemutar musik hybrid untuk Android dan Windows: satu basis kode Fl
 | **Pembuat smart playlist** | Buat playlist dari aturan pada judul, artis, album, genre, tahun, durasi, terunduh, atau favorit. |
 | **Impor dan ekspor M3U** | Impor file M3U atau M3U8 sebagai playlist, dan ekspor playlist mana pun untuk pemutar lain. |
 | **Impor library streaming** | Bawa ekspor Spotify atau YouTube Music (CSV atau JSON Takeout) ke playlist dengan mencocokkan tiap lagu di YouTube, lengkap dengan progres dan ringkasan cocok atau gagal. |
+| **Akun Spotify (desktop)** | Hubungkan dengan Spotify Client ID milikmu lewat login PKCE, impor lagu yang disukai, dan putuskan. Token tersimpan di keystore platform. |
 | **Tab antrean dan undo** | Tab Antrian dan Riwayat, undo untuk lagu yang dilepas, dan hapus riwayat. |
 | **Pengaturan** | Ganti bahasa, tema, aksen, volume, kecepatan putar, equalizer, dan hapus data lokal. |
 

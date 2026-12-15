@@ -1,5 +1,19 @@
 # Changelog
 
+## v43.0.0
+
+Fondasi akun Spotify.
+
+### Fitur baru
+
+- **Hubungkan Spotify di desktop.** Isi Spotify Client ID milikmu di Pengaturan, hubungkan lewat login loopback PKCE, dan putuskan kapan saja.
+- **Impor lagu yang disukai.** Setelah terhubung, lagu yang kamu sukai di Spotify dicocokkan ke YouTube dan disimpan sebagai playlist.
+- **Penyimpanan token aman.** Access dan refresh token disimpan di keystore platform, tidak pernah di SharedPreferences atau cadangan.
+
+### Catatan
+
+- Login Spotify butuh Client ID milikmu dan redirect URI `http://127.0.0.1:8888/callback`. Login di Android belum tersambung.
+
 ## v42.0.0
 
 Jembatan library streaming.
