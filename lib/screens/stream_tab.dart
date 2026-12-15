@@ -20,6 +20,20 @@ class _SearchScreenState extends State<SearchScreen> {
   bool failed = false;
   bool searched = false;
   Timer? _debounce;
+  List<String> suggestions = <String>[];
+  // Older requests must never overwrite newer ones.
+  int _searchToken = 0;
+
+  Future<void> _loadSuggestions(String query, int token) async {
+    try {
+      final found = await widget.state.suggestionsService.fetch(query);
+      if (!mounted || token != _searchToken) return;
+      setState(() => suggestions = found);
+    } catch (_) {
+      if (!mounted || token != _searchToken) return;
+      setState(() => suggestions = <String>[]);
+    }
+  }
 
   @override
   void dispose() {
@@ -30,6 +44,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _onChanged(String value) {
     _debounce?.cancel();
+    // Cancels any in-flight request, including the suggestions.
+    final token = ++_searchToken;
     _debounce = Timer(const Duration(milliseconds: 400), () async {
       final query = value.trim();
       if (query.isEmpty) {
@@ -37,6 +53,7 @@ class _SearchScreenState extends State<SearchScreen> {
           results = <VideoResult>[];
           channels = <ChannelResult>[];
           onlinePlaylists = <PlaylistResult>[];
+          suggestions = <String>[];
           searched = false;
           failed = false;
           loading = false;
@@ -47,6 +64,7 @@ class _SearchScreenState extends State<SearchScreen> {
         loading = true;
         failed = false;
       });
+      unawaited(_loadSuggestions(query, token));
       try {
         final found = await widget.state.streamService.search(query);
         List<ChannelResult> foundChannels = <ChannelResult>[];
@@ -65,7 +83,7 @@ class _SearchScreenState extends State<SearchScreen> {
         } catch (_) {
           foundPlaylists = <PlaylistResult>[];
         }
-        if (!mounted) return;
+        if (!mounted || token != _searchToken) return;
         setState(() {
           results = found;
           channels = foundChannels;
@@ -74,7 +92,7 @@ class _SearchScreenState extends State<SearchScreen> {
           searched = true;
         });
       } catch (_) {
-        if (!mounted) return;
+        if (!mounted || token != _searchToken) return;
         setState(() {
           loading = false;
           searched = true;
@@ -136,6 +154,32 @@ class _SearchScreenState extends State<SearchScreen> {
                 _remember();
                 _onChanged(v);
               },
+            ),
+          ),
+        if (suggestions.isNotEmpty)
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final suggestion in suggestions)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.search, size: 16),
+                      label: Text(suggestion),
+                      onPressed: () {
+                        _controller.text = suggestion;
+                        _controller.selection = TextSelection.collapsed(
+                          offset: suggestion.length,
+                        );
+                        setState(() => suggestions = <String>[]);
+                        _onChanged(suggestion);
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
         Padding(
@@ -392,6 +436,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _videoTile(VideoResult video, AppStrings strings) {
+    final isCurrent = widget.state.current?.videoId == video.videoId;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -401,8 +446,11 @@ class _SearchScreenState extends State<SearchScreen> {
           video.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600, height: 1.2),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+            color: isCurrent ? Theme.of(context).colorScheme.primary : null,
+          ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -447,7 +495,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ],
             ),
             IconButton(
-              icon: const Icon(Icons.play_circle_fill),
+              icon: Icon(isCurrent ? Icons.graphic_eq : Icons.play_circle_fill),
               iconSize: 44,
               color: Theme.of(context).colorScheme.primary,
               tooltip: strings.playNow,

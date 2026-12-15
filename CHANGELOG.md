@@ -1,5 +1,19 @@
 # Changelog
 
+## v39.0.0
+
+Search polish.
+
+### Improvements
+
+- **Search suggestions.** Chips under the search field suggest queries as you type, using the service that was previously unused. Tap one to search it.
+- **No stale results.** A search token drops older responses, so a slow request cannot overwrite newer results.
+- **Now playing marker.** The current track is highlighted in the Stream results.
+
+### Bug fixes
+
+- **Suggestion parsing.** Malformed suggestion responses return an empty list instead of throwing.
+
 ## v38.0.0
 
 Online and streaming polish.

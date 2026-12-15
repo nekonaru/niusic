@@ -2,6 +2,33 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+/// Extracts suggestions from YouTube's JSONP response, for example
+/// `x(["query",[["suggestion",0],["other",0]]])`.
+///
+/// Returns an empty list for anything unexpected instead of throwing, because
+/// the endpoint sometimes answers with HTML or an error page.
+List<String> parseSuggestions(String body) {
+  final start = body.indexOf('(');
+  final end = body.lastIndexOf(')');
+  if (start < 0 || end <= start) {
+    return <String>[];
+  }
+  try {
+    final data = jsonDecode(body.substring(start + 1, end));
+    if (data is! List || data.length < 2 || data[1] is! List) {
+      return <String>[];
+    }
+    return (data[1] as List)
+        .whereType<List>()
+        .map((entry) => entry.isEmpty ? null : entry.first)
+        .whereType<String>()
+        .take(8)
+        .toList();
+  } catch (_) {
+    return <String>[];
+  }
+}
+
 class SuggestionsService {
   SuggestionsService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -20,18 +47,7 @@ class SuggestionsService {
     if (res.statusCode != 200) {
       return <String>[];
     }
-    final body = res.body;
-    final start = body.indexOf('x(');
-    if (start < 0) {
-      return <String>[];
-    }
-    final jsonStr = body.substring(start + 2, body.length - 1);
-    final data = jsonDecode(jsonStr) as List<dynamic>;
-    final items = data.length > 1 ? data[1] as List<dynamic> : <dynamic>[];
-    return items
-        .map((e) => (e as List<dynamic>).first as String)
-        .take(8)
-        .toList();
+    return parseSuggestions(res.body);
   }
 
   void dispose() {

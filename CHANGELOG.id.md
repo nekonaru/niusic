@@ -1,5 +1,19 @@
 # Changelog
 
+## v39.0.0
+
+Polesan pencarian.
+
+### Peningkatan
+
+- **Saran pencarian.** Chip di bawah kolom pencarian menyarankan query saat mengetik, memakai service yang sebelumnya tidak terpakai. Ketuk untuk mencari.
+- **Tidak ada hasil basi.** Token pencarian membuang respons lama, jadi permintaan lambat tidak bisa menimpa hasil terbaru.
+- **Penanda lagu aktif.** Lagu yang sedang diputar ditandai di hasil Stream.
+
+### Perbaikan bug
+
+- **Parsing saran.** Respons saran yang tidak valid mengembalikan daftar kosong, bukan melempar error.
+
 ## v38.0.0
 
 Polesan online dan streaming.
