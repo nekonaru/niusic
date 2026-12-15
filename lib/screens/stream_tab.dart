@@ -1,5 +1,17 @@
 part of 'screens.dart';
 
+/// One online video as a queue track. Used by the channel and online playlist
+/// screens so play all queues every video, not just the first.
+Track _trackFromVideo(VideoResult video) {
+  return Track.remote(
+    videoId: video.videoId,
+    title: video.title,
+    author: video.author,
+    thumbnailUrl: video.thumbnailUrl,
+    durationSeconds: video.durationSeconds,
+  );
+}
+
 class SearchScreen extends StatefulWidget {
   const SearchScreen({required this.state, required this.strings, super.key});
 
@@ -653,7 +665,25 @@ class _ChannelScreenState extends State<ChannelScreen> {
       body: loading
           ? Center(child: CircularProgressIndicator())
           : failed || detail == null
-          ? Center(child: Text(strings.searchError))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(strings.searchError),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        loading = true;
+                        failed = false;
+                      });
+                      _load();
+                    },
+                    child: Text(strings.retry),
+                  ),
+                ],
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -701,9 +731,23 @@ class _ChannelScreenState extends State<ChannelScreen> {
                   Text(detail!.description!),
                 ],
                 SizedBox(height: 16),
-                Text(
-                  strings.uploads,
-                  style: Theme.of(context).textTheme.titleLarge,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        strings.uploads,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    if (detail!.uploads.isNotEmpty)
+                      FilledButton.icon(
+                        onPressed: () => widget.state.playTracksNow(
+                          detail!.uploads.map(_trackFromVideo).toList(),
+                        ),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(strings.playAll),
+                      ),
+                  ],
                 ),
                 SizedBox(height: 8),
                 if (detail!.uploads.isEmpty)
@@ -711,6 +755,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
                 else
                   ...detail!.uploads.map(
                     (video) => ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.music_note),
+                      ),
                       title: Text(video.title),
                       subtitle: Text(video.author),
                       onTap: () => widget.state.playVideo(video),
@@ -742,6 +789,25 @@ class _OnlinePlaylistScreenState extends State<OnlinePlaylistScreen> {
   OnlinePlaylistDetail? detail;
   bool loading = true;
   bool failed = false;
+  bool saving = false;
+
+  Future<void> _savePlaylist() async {
+    final current = detail;
+    if (current == null || saving) {
+      return;
+    }
+    setState(() => saving = true);
+    final playlist = await widget.state.createPlaylist(current.name);
+    for (final video in current.videos) {
+      await widget.state.addToPlaylist(playlist, _trackFromVideo(video));
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => saving = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(widget.strings.playlistSaved)));
+  }
 
   @override
   void initState() {
@@ -770,12 +836,31 @@ class _OnlinePlaylistScreenState extends State<OnlinePlaylistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = widget.strings;
     return Scaffold(
-      appBar: AppBar(title: Text(detail?.name ?? widget.strings.newPlaylist)),
+      appBar: AppBar(title: Text(detail?.name ?? strings.newPlaylist)),
       body: loading
           ? Center(child: CircularProgressIndicator())
           : failed || detail == null
-          ? Center(child: Text(widget.strings.searchError))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(strings.searchError),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        loading = true;
+                        failed = false;
+                      });
+                      _load();
+                    },
+                    child: Text(strings.retry),
+                  ),
+                ],
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -783,39 +868,50 @@ class _OnlinePlaylistScreenState extends State<OnlinePlaylistScreen> {
                     detail!.description!.isNotEmpty)
                   Text(detail!.description!),
                 SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: () {
-                    if (detail!.videos.isNotEmpty) {
-                      widget.state.playVideo(detail!.videos.first);
-                    }
-                  },
-                  icon: Icon(Icons.play_arrow),
-                  label: Text(widget.strings.playNow),
-                ),
-                TextButton.icon(
-                  onPressed: () async {
-                    final playlist = await widget.state.createPlaylist(
-                      detail!.name,
-                    );
-                    for (final v in detail!.videos) {
-                      final track = Track.remote(
-                        videoId: v.videoId,
-                        title: v.title,
-                        author: v.author,
-                        thumbnailUrl: v.thumbnailUrl,
-                        durationSeconds: v.durationSeconds,
-                      );
-                      await widget.state.addToPlaylist(playlist, track);
-                    }
-                  },
-                  icon: Icon(Icons.download),
-                  label: Text(widget.strings.addToPlaylist),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: detail!.videos.isEmpty
+                            ? null
+                            : () => widget.state.playTracksNow(
+                                detail!.videos.map(_trackFromVideo).toList(),
+                              ),
+                        icon: Icon(Icons.play_arrow),
+                        label: Text(strings.playAll),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: saving || detail!.videos.isEmpty
+                            ? null
+                            : _savePlaylist,
+                        icon: saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.playlist_add),
+                        label: Text(strings.saveAsPlaylist),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(height: 8),
                 ...detail!.videos.map(
                   (video) => ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.music_note)),
                     title: Text(video.title),
                     subtitle: Text(video.author),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.playlist_add),
+                      tooltip: strings.enqueue,
+                      onPressed: () => widget.state.addToQueue(video),
+                    ),
                     onTap: () => widget.state.playVideo(video),
                   ),
                 ),

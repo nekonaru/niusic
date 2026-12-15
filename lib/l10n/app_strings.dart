@@ -262,6 +262,7 @@ class AppStrings {
       isId ? 'Gagal membaca playlist.' : 'Could not read the playlist.';
   String get importedPlaylist =>
       isId ? 'Playlist diimpor.' : 'Playlist imported.';
+  String get playlistSaved => isId ? 'Playlist disimpan.' : 'Playlist saved.';
   String get exportFailed =>
       isId ? 'Gagal membagikan file.' : 'Could not share the file.';
   String get backupImportFailed =>

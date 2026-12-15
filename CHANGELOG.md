@@ -1,5 +1,14 @@
 # Changelog
 
+## v41.0.0
+
+Online screens.
+
+### Improvements
+
+- **Channel play all.** The channel screen queues every upload at once, and a failed load has a retry action.
+- **Online playlist actions.** Play all queues the whole playlist, saving shows a spinner and a confirmation, each video can be queued, and failures can be retried.
+
 ## v40.0.0
 
 Artist identity.

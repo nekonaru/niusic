@@ -1,5 +1,14 @@
 # Changelog
 
+## v41.0.0
+
+Layar online.
+
+### Peningkatan
+
+- **Play all channel.** Layar channel mengantrekan semua unggahan sekaligus, dan pemuatan yang gagal punya aksi coba lagi.
+- **Aksi playlist online.** Putar semua mengantrekan seluruh playlist, menyimpan menampilkan spinner dan konfirmasi, tiap video bisa diantrekan, dan kegagalan bisa dicoba lagi.
+
 ## v40.0.0
 
 Identitas artis.
