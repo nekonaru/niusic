@@ -65,6 +65,21 @@ class YoutubeAccountService {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
+  /// Title of the logged-in user's channel, or null when unavailable.
+  Future<String?> channelName(String token) async {
+    final page = await _getJson('/channels?part=snippet&mine=true', token);
+    final items = page['items'] as List<dynamic>? ?? const <dynamic>[];
+    if (items.isEmpty || items.first is! Map<String, dynamic>) {
+      return null;
+    }
+    final snippet = (items.first as Map<String, dynamic>)['snippet'];
+    if (snippet is! Map<String, dynamic>) {
+      return null;
+    }
+    final title = snippet['title'] as String?;
+    return title == null || title.trim().isEmpty ? null : title.trim();
+  }
+
   /// The user's own playlists, which include YouTube Music playlists.
   Future<List<YoutubePlaylist>> playlists(String token, {int max = 50}) async {
     final page = await _getJson(

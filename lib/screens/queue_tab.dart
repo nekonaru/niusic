@@ -691,6 +691,7 @@ class PlaylistsScreen extends StatelessWidget {
         progress: progress,
         importFuture: future,
         strings: strings,
+        onCancel: state.cancelImport,
       ),
     );
     final result = await future;
@@ -1138,11 +1139,13 @@ class _ImportProgressDialog extends StatefulWidget {
     required this.progress,
     required this.importFuture,
     required this.strings,
+    this.onCancel,
   });
 
   final ValueNotifier<(int, int)> progress;
   final Future<({int matched, int failed, Playlist? playlist})> importFuture;
   final AppStrings strings;
+  final VoidCallback? onCancel;
 
   @override
   State<_ImportProgressDialog> createState() => _ImportProgressDialogState();
@@ -1178,6 +1181,16 @@ class _ImportProgressDialogState extends State<_ImportProgressDialog> {
           );
         },
       ),
+      actions: [
+        if (widget.onCancel != null)
+          TextButton(
+            onPressed: () {
+              widget.onCancel!();
+              Navigator.of(context).pop();
+            },
+            child: Text(widget.strings.cancel),
+          ),
+      ],
     );
   }
 }

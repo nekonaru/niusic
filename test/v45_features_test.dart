@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:niusic/services/oauth.dart';
+import 'package:niusic/services/spotify_service.dart';
 import 'package:niusic/services/youtube_account_service.dart';
 
 void main() {
@@ -114,6 +115,36 @@ void main() {
       'Song B',
     ]);
     expect(songs.first.artist, 'Artist A');
+  });
+
+  test('spotify profile name is parsed', () async {
+    final service = SpotifyService(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode(<String, dynamic>{'display_name': 'Nico'}),
+          200,
+        ),
+      ),
+    );
+    expect(await service.profileName('t'), 'Nico');
+  });
+
+  test('youtube channel name is parsed', () async {
+    final service = YoutubeAccountService(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode(<String, dynamic>{
+            'items': <dynamic>[
+              {
+                'snippet': {'title': 'My Channel'},
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    expect(await service.channelName('t'), 'My Channel');
   });
 
   test('youtube 401 raises unauthorized', () async {

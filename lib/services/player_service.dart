@@ -101,6 +101,8 @@ const String _keyStorageCap = 'storage_cap_mb';
 const String _keySpotifyClientId = 'spotify_client_id';
 const String _spotifyTokenKey = 'niusic_spotify_token';
 const String _keyGoogleClientId = 'google_client_id';
+const String _keySpotifyAccountName = 'spotify_account_name';
+const String _keyGoogleAccountName = 'google_account_name';
 const String _googleTokenKey = 'niusic_google_token';
 const String _googleSecretKey = 'niusic_google_client_secret';
 const String _keyHighContrast = 'high_contrast';
@@ -727,6 +729,8 @@ class AppState extends ChangeNotifier {
     storageCapMb = prefs.getInt(_keyStorageCap) ?? 0;
     spotifyClientId = prefs.getString(_keySpotifyClientId) ?? '';
     googleClientId = prefs.getString(_keyGoogleClientId) ?? '';
+    spotifyAccountName = prefs.getString(_keySpotifyAccountName) ?? '';
+    googleAccountName = prefs.getString(_keyGoogleAccountName) ?? '';
     autoDownloadFavorites = prefs.getBool(_keyAutoDownloadFav) ?? false;
     immersivePlayer = prefs.getBool(_keyImmersive) ?? false;
     libraryGrid = prefs.getBool(_keyLibraryGrid) ?? false;
@@ -3502,6 +3506,7 @@ class AppState extends ChangeNotifier {
     if (songs.isEmpty) {
       return (matched: 0, failed: 0, playlist: null);
     }
+    _importCancelled = false;
     final playlist = await createPlaylist(playlistName ?? 'Imported');
     final byKey = <String, Track>{
       for (final track in library)
@@ -3511,6 +3516,9 @@ class AppState extends ChangeNotifier {
     var matched = 0;
     var failed = 0;
     for (var i = 0; i < songs.length; i++) {
+      if (_importCancelled) {
+        break;
+      }
       final song = songs[i];
       try {
         Track? track = byKey[song.key];
@@ -4045,7 +4053,17 @@ class AppState extends ChangeNotifier {
   /// SharedPreferences or backups.
   OAuthToken? spotifyToken;
 
+  /// Display name of the connected account, shown in Settings.
+  String spotifyAccountName = '';
+
   bool get spotifyConnected => spotifyToken != null;
+
+  /// Set while the user cancels a long import.
+  bool _importCancelled = false;
+
+  void cancelImport() {
+    _importCancelled = true;
+  }
 
   Future<void> setSpotifyClientId(String id) async {
     spotifyClientId = id.trim();
@@ -4077,7 +4095,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> disconnectSpotify() async {
     spotifyToken = null;
+    spotifyAccountName = '';
     await _secureStore.delete(_spotifyTokenKey);
+    final prefs = await _getPrefs();
+    await prefs.remove(_keySpotifyAccountName);
     notifyListeners();
   }
 
@@ -4108,6 +4129,17 @@ class AppState extends ChangeNotifier {
       return false;
     }
     await _storeSpotifyToken(token);
+    try {
+      final name = await spotifyService.profileName(token.accessToken);
+      if (name != null) {
+        spotifyAccountName = name;
+        final prefs = await _getPrefs();
+        await prefs.setString(_keySpotifyAccountName, name);
+        notifyListeners();
+      }
+    } catch (_) {
+      // A missing profile name does not break the connection.
+    }
     return true;
   }
 
@@ -4206,6 +4238,7 @@ class AppState extends ChangeNotifier {
   String googleClientId = '';
   String googleClientSecret = '';
   OAuthToken? googleToken;
+  String googleAccountName = '';
 
   bool get googleConnected => googleToken != null;
 
@@ -4246,7 +4279,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> disconnectGoogle() async {
     googleToken = null;
+    googleAccountName = '';
     await _secureStore.delete(_googleTokenKey);
+    final prefs = await _getPrefs();
+    await prefs.remove(_keyGoogleAccountName);
     notifyListeners();
   }
 
@@ -4276,6 +4312,17 @@ class AppState extends ChangeNotifier {
       return false;
     }
     await _storeGoogleToken(token);
+    try {
+      final name = await youtubeAccountService.channelName(token.accessToken);
+      if (name != null) {
+        googleAccountName = name;
+        final prefs = await _getPrefs();
+        await prefs.setString(_keyGoogleAccountName, name);
+        notifyListeners();
+      }
+    } catch (_) {
+      // A missing channel name does not break the connection.
+    }
     return true;
   }
 

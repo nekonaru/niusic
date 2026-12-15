@@ -1,5 +1,14 @@
 # Changelog
 
+## v46.0.0
+
+Polesan akun.
+
+### Peningkatan
+
+- **Batalkan impor.** Impor library yang panjang bisa dihentikan dari dialog progres. Lagu yang sudah cocok tetap disimpan.
+- **Nama akun.** Pengaturan menampilkan akun Spotify atau YouTube mana yang terhubung, dan menghapusnya saat diputuskan.
+
 ## v45.0.0
 
 Akun Google untuk YouTube.

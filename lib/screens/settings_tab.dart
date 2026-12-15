@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '45.0.0';
-  static const String buildNumber = '80';
+  static const String version = '46.0.0';
+  static const String buildNumber = '81';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -59,6 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         progress: progress,
         importFuture: future,
         strings: strings,
+        onCancel: state.cancelImport,
       ),
     );
     final result = await future;
@@ -1155,7 +1156,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(strings.spotify),
                 subtitle: Text(
                   state.spotifyConnected
-                      ? strings.spotifyConnected
+                      ? (state.spotifyAccountName.isEmpty
+                            ? strings.spotifyConnected
+                            : strings.connectedAs(state.spotifyAccountName))
                       : strings.spotifyNotConnected,
                 ),
                 trailing: state.spotifyConnected
@@ -1243,7 +1246,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(strings.google),
                 subtitle: Text(
                   state.googleConnected
-                      ? strings.spotifyConnected
+                      ? (state.googleAccountName.isEmpty
+                            ? strings.spotifyConnected
+                            : strings.connectedAs(state.googleAccountName))
                       : strings.spotifyNotConnected,
                 ),
                 trailing: state.googleConnected

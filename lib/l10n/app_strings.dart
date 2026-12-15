@@ -540,6 +540,8 @@ class AppStrings {
   String get spotifyDisconnect => isId ? 'Putuskan' : 'Disconnect';
   String get spotifyConnected => isId ? 'Terhubung' : 'Connected';
   String get spotifyNotConnected => isId ? 'Belum terhubung' : 'Not connected';
+  String connectedAs(String name) =>
+      isId ? 'Terhubung sebagai $name' : 'Connected as $name';
   String get spotifyImportLiked =>
       isId ? 'Impor lagu yang disukai' : 'Import liked songs';
   String get spotifyLoginFailed =>

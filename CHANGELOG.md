@@ -1,5 +1,14 @@
 # Changelog
 
+## v46.0.0
+
+Account polish.
+
+### Improvements
+
+- **Cancel imports.** A long library import can be stopped from the progress dialog. Songs matched so far are kept.
+- **Account names.** Settings shows which Spotify or YouTube account is connected, and clears it when you disconnect.
+
 ## v45.0.0
 
 Google account for YouTube.

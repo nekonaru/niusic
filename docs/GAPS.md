@@ -1,6 +1,6 @@
 # Feature Gap Analysis
 
-Date: 2026-12-13. Comparison: Niusic v45.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
+Date: 2026-12-13. Comparison: Niusic v46.0.0 against Auralys (Android Kotlin/Metrolist fork and Windows JavaFX).
 
 ## Implemented
 

@@ -128,6 +128,13 @@ class SpotifyService {
     return out;
   }
 
+  /// Display name of the logged-in user, or null when unavailable.
+  Future<String?> profileName(String token) async {
+    final me = await _getJson('/me', token);
+    final name = me['display_name'] as String?;
+    return name == null || name.trim().isEmpty ? null : name.trim();
+  }
+
   /// Liked songs from the user's library.
   Future<List<ImportedSong>> likedSongs(String token, {int max = 500}) {
     return _paged('/me/tracks', token, max: max);
