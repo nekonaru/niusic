@@ -1,13 +1,17 @@
 # Changelog
 
-## v49.0.0
+## v50.0.0
 
-Complete backups.
+Complete backups and design polish.
 
 ### Improvements
 
 - **Nothing is lost on restore.** Backups now include the Home layout (hidden sections and order), custom EQ presets, and search history, on top of moods, lyrics, positions, gains, presets, stations, plays, stats, and settings.
 - **Richer track details.** The details sheet shows album, album artist, genre, year, and track number.
+- **Animated player.** The mini player and Now Playing animate track changes, the play/pause icon, and a subtle artwork scale, all through the shared motion tokens so Reduce motion still works.
+- **Animated selection.** Library rows animate between artwork and the selected check.
+- **Consistent empty states.** Library, Stream, history, and playlists share one empty state component with an icon, title, and message.
+- **Consistent snackbars.** Every snackbar is floating and rounded through the theme.
 
 ## v48.0.0
 

@@ -1,13 +1,17 @@
 # Changelog
 
-## v49.0.0
+## v50.0.0
 
-Cadangan lengkap.
+Cadangan lengkap dan polesan desain.
 
 ### Peningkatan
 
 - **Tidak ada yang hilang saat restore.** Cadangan kini memuat tata letak Home (bagian tersembunyi dan urutannya), preset EQ kustom, dan riwayat pencarian, di samping suasana, lirik, posisi, gain, preset, stasiun, putaran, statistik, dan pengaturan.
 - **Detail lagu lebih lengkap.** Lembar detail menampilkan album, artis album, genre, tahun, dan nomor track.
+- **Pemutar beranimasi.** Mini player dan Now Playing menganimasikan pergantian lagu, ikon putar/jeda, dan skala sampul halus, semuanya lewat token gerak bersama sehingga Kurangi animasi tetap berlaku.
+- **Seleksi beranimasi.** Baris Perpustakaan beranimasi antara sampul dan tanda centang saat dipilih.
+- **Empty state konsisten.** Perpustakaan, Streaming, riwayat, dan playlist memakai satu komponen empty state dengan ikon, judul, dan pesan.
+- **Snackbar konsisten.** Semua snackbar melayang dan membulat lewat tema.
 
 ## v48.0.0
 

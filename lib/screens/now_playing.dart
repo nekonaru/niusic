@@ -260,7 +260,15 @@ class NowPlayingScreen extends StatelessWidget {
                                   state.previous();
                                 }
                               },
-                              child: _artwork(track),
+                              child: AnimatedScale(
+                                scale: state.isPlaying ? 1.0 : 0.95,
+                                duration: NiMotion.of(
+                                  state.reduceMotion,
+                                  NiMotion.hero,
+                                ),
+                                curve: NiMotion.emphasized,
+                                child: _artwork(track),
+                              ),
                             ),
                           ),
                         ),
@@ -286,7 +294,15 @@ class NowPlayingScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _artwork(track, size: 260),
+                        AnimatedScale(
+                          scale: state.isPlaying ? 1.0 : 0.95,
+                          duration: NiMotion.of(
+                            state.reduceMotion,
+                            NiMotion.hero,
+                          ),
+                          curve: NiMotion.emphasized,
+                          child: _artwork(track, size: 260),
+                        ),
                         const SizedBox(height: 28),
                         ValueListenableBuilder<Duration>(
                           valueListenable: state.positionNotifier,
@@ -406,19 +422,40 @@ class NowPlayingScreen extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          track?.title ?? strings.noTrack,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        AnimatedSwitcher(
+          duration: NiMotion.of(state.reduceMotion, NiMotion.card),
+          switchInCurve: NiMotion.emphasized,
+          switchOutCurve: NiMotion.accelerate,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.15),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Text(
+            track?.title ?? strings.noTrack,
+            key: ValueKey<String>('title-${track?.id ?? 'none'}'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+          ),
         ),
         const SizedBox(height: 6),
-        Text(
-          track?.subtitle ?? '',
-          style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        AnimatedSwitcher(
+          duration: NiMotion.of(state.reduceMotion, NiMotion.card),
+          child: Text(
+            track?.subtitle ?? '',
+            key: ValueKey<String>('sub-${track?.id ?? 'none'}'),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
         if (state.lastError != null) ...[
           SizedBox(height: 12),
@@ -525,8 +562,14 @@ class NowPlayingScreen extends StatelessWidget {
               )
             else
               IconButton(
-                icon: Icon(
-                  state.isPlaying ? Icons.pause_circle : Icons.play_circle,
+                icon: AnimatedSwitcher(
+                  duration: NiMotion.of(state.reduceMotion, NiMotion.button),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    state.isPlaying ? Icons.pause_circle : Icons.play_circle,
+                    key: ValueKey<bool>(state.isPlaying),
+                  ),
                 ),
                 iconSize: 56,
                 tooltip: state.isPlaying ? strings.pause : strings.play,

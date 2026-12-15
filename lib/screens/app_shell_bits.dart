@@ -1,5 +1,53 @@
 part of 'screens.dart';
 
+/// Consistent empty state for lists and tabs: icon, title, optional message
+/// and action.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.icon, required this.title, this.message});
+
+  final IconData icon;
+  final String title;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(NiSpace.xxxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 56,
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+            ),
+            const SizedBox(height: NiSpace.lg),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: NiSpace.sm),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ImmersiveController extends StatefulWidget {
   const _ImmersiveController({required this.enabled});
 

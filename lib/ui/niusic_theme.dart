@@ -119,6 +119,11 @@ ThemeData niusicTheme(
       labelStyle: TextStyle(color: scheme.onSurface),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ),
     dividerTheme: DividerThemeData(
       color: brightness == Brightness.light
           ? const Color(0xFFE8E8E8)

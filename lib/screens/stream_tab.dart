@@ -241,12 +241,9 @@ class _SearchScreenState extends State<SearchScreen> {
           )
         else if (searched && _itemCount == 0)
           Expanded(
-            child: Center(
-              child: Text(
-                strings.noResults,
-                style: theme.textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
+            child: _EmptyState(
+              icon: Icons.search_off,
+              title: strings.noResults,
             ),
           )
         else if (_itemCount > 0)

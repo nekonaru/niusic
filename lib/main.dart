@@ -16,6 +16,7 @@ import 'screens/screens.dart';
 import 'services/audio_handler.dart';
 import 'services/launch_paths.dart';
 import 'services/player_service.dart';
+import 'ui/ni_tokens.dart';
 import 'ui/niusic_theme.dart';
 import 'ui/keyboard_shortcuts.dart';
 import 'ui/responsive.dart';
@@ -188,73 +189,111 @@ class _NiusicAppState extends State<NiusicApp> {
   Widget _miniPlayer(AppStrings strings) {
     final current = state.current;
     if (current == null) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     }
+    final duration = NiMotion.of(state.reduceMotion, NiMotion.card);
     final max = state.duration.inSeconds > 0 ? state.duration.inSeconds : 1;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ValueListenableBuilder<Duration>(
-            valueListenable: state.positionNotifier,
-            builder: (context, position, child) => LinearProgressIndicator(
-              value: (position.inSeconds / max).clamp(0.0, 1.0),
-              minHeight: 3,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    return AnimatedSize(
+      duration: duration,
+      curve: NiMotion.emphasized,
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 12,
+              offset: const Offset(0, 2),
             ),
-          ),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 4,
-            ),
-            visualDensity: VisualDensity.compact,
-            leading: Semantics(
-              label: state.isPlaying ? strings.pause : strings.play,
-              button: true,
-              child: Hero(
-                tag: 'player-artwork',
-                child: Icon(
-                  state.isPlaying ? Icons.pause_circle : Icons.play_circle,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 30,
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ValueListenableBuilder<Duration>(
+              valueListenable: state.positionNotifier,
+              builder: (context, position, child) => LinearProgressIndicator(
+                value: (position.inSeconds / max).clamp(0.0, 1.0),
+                minHeight: 3,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(18),
                 ),
               ),
             ),
-            title: Text(
-              current.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              current.fileName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Semantics(
-              label: state.isPlaying ? strings.pause : strings.play,
-              button: true,
-              child: IconButton(
-                icon: Icon(state.isPlaying ? Icons.pause : Icons.play_arrow),
-                onPressed: state.toggle,
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 4,
               ),
+              visualDensity: VisualDensity.compact,
+              leading: Semantics(
+                label: state.isPlaying ? strings.pause : strings.play,
+                button: true,
+                child: Hero(
+                  tag: 'player-artwork',
+                  child: AnimatedSwitcher(
+                    duration: duration,
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      state.isPlaying ? Icons.pause_circle : Icons.play_circle,
+                      key: ValueKey<bool>(state.isPlaying),
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 30,
+                    ),
+                  ),
+                ),
+              ),
+              title: AnimatedSwitcher(
+                duration: duration,
+                switchInCurve: NiMotion.emphasized,
+                switchOutCurve: NiMotion.accelerate,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.2),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  current.title,
+                  key: ValueKey<String>('mini-${current.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              subtitle: Text(
+                current.subtitle ?? current.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Semantics(
+                label: state.isPlaying ? strings.pause : strings.play,
+                button: true,
+                child: IconButton(
+                  icon: AnimatedSwitcher(
+                    duration: duration,
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      state.isPlaying ? Icons.pause : Icons.play_arrow,
+                      key: ValueKey<bool>(state.isPlaying),
+                    ),
+                  ),
+                  onPressed: state.toggle,
+                ),
+              ),
+              onTap: _openNowPlaying,
             ),
-            onTap: _openNowPlaying,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

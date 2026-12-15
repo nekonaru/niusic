@@ -253,16 +253,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: view != 'songs'
               ? _groupedView(filtered, view, strings)
               : filtered.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      Platform.isAndroid
-                          ? strings.scanDeviceMusicDesc
-                          : strings.emptyLibrary,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+              ? _EmptyState(
+                  icon: Icons.library_music,
+                  title: strings.emptyLibrary,
+                  message: Platform.isAndroid
+                      ? strings.scanDeviceMusicDesc
+                      : strings.emptyLibraryHint,
                 )
               : (state.libraryGrid || searchColumns(context) > 1)
               ? GridView.builder(
@@ -386,20 +382,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 8),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: _selected.contains(track.id)
-            ? CircleAvatar(
-                backgroundColor: theme.colorScheme.primary,
-                child: Icon(Icons.check, color: theme.colorScheme.onPrimary),
-              )
-            : track.albumId != null
-            ? _AlbumArtImage(state: state, albumId: track.albumId!, size: 44)
-            : CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.music_note,
-                  color: theme.colorScheme.onPrimaryContainer,
+        leading: AnimatedSwitcher(
+          duration: NiMotion.of(state.reduceMotion, NiMotion.micro),
+          child: _selected.contains(track.id)
+              ? CircleAvatar(
+                  key: const ValueKey<String>('selected'),
+                  backgroundColor: theme.colorScheme.primary,
+                  child: Icon(Icons.check, color: theme.colorScheme.onPrimary),
+                )
+              : KeyedSubtree(
+                  key: const ValueKey<String>('normal'),
+                  child: track.albumId != null
+                      ? _AlbumArtImage(
+                          state: state,
+                          albumId: track.albumId!,
+                          size: 44,
+                        )
+                      : CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          child: Icon(
+                            Icons.music_note,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
                 ),
-              ),
+        ),
         title: Text(
           track.title,
           maxLines: 1,

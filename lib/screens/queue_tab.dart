@@ -125,7 +125,7 @@ class QueueScreen extends StatelessWidget {
         .whereType<Track>()
         .toList();
     if (tracks.isEmpty) {
-      return Center(child: Text(strings.emptyHistory));
+      return _EmptyState(icon: Icons.history, title: strings.emptyHistory);
     }
     return Column(
       children: [
@@ -418,7 +418,10 @@ class PlaylistsScreen extends StatelessWidget {
         Expanded(
           child: normal.isEmpty
               ? favorite == null
-                    ? Center(child: Text(strings.emptyPlaylist))
+                    ? _EmptyState(
+                        icon: Icons.queue_music,
+                        title: strings.emptyPlaylist,
+                      )
                     : const SizedBox.shrink()
               : ReorderableListView.builder(
                   itemCount: normal.length,
