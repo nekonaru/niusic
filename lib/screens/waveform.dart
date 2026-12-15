@@ -228,6 +228,25 @@ void showTrackDetails(
                   Icons.schedule,
                   fmt(Duration(seconds: track.durationSeconds!)),
                 ),
+              if (track.album != null && track.album!.isNotEmpty)
+                info(Icons.album_outlined, track.album!),
+              if (track.albumArtist != null && track.albumArtist!.isNotEmpty)
+                info(
+                  Icons.person_outline,
+                  '${strings.albumArtist}: ${track.albumArtist}',
+                ),
+              if (track.genre != null && track.genre!.isNotEmpty)
+                info(
+                  Icons.category_outlined,
+                  '${strings.genre}: ${track.genre}',
+                ),
+              if (track.year != null && track.year! > 0)
+                info(Icons.calendar_today, '${strings.year}: ${track.year}'),
+              if (track.trackNumber != null && track.trackNumber! > 0)
+                info(
+                  Icons.numbers,
+                  '${strings.trackNumber}: ${track.trackNumber}',
+                ),
               if (track.isLocal && track.path != null)
                 info(Icons.folder_outlined, track.path!),
               const SizedBox(height: 12),

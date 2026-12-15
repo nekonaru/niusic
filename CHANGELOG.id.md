@@ -1,5 +1,14 @@
 # Changelog
 
+## v49.0.0
+
+Cadangan lengkap.
+
+### Peningkatan
+
+- **Tidak ada yang hilang saat restore.** Cadangan kini memuat tata letak Home (bagian tersembunyi dan urutannya), preset EQ kustom, dan riwayat pencarian, di samping suasana, lirik, posisi, gain, preset, stasiun, putaran, statistik, dan pengaturan.
+- **Detail lagu lebih lengkap.** Lembar detail menampilkan album, artis album, genre, tahun, dan nomor track.
+
 ## v48.0.0
 
 Kasus tepi akun.

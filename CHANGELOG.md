@@ -1,5 +1,14 @@
 # Changelog
 
+## v49.0.0
+
+Complete backups.
+
+### Improvements
+
+- **Nothing is lost on restore.** Backups now include the Home layout (hidden sections and order), custom EQ presets, and search history, on top of moods, lyrics, positions, gains, presets, stations, plays, stats, and settings.
+- **Richer track details.** The details sheet shows album, album artist, genre, year, and track number.
+
 ## v48.0.0
 
 Account edge cases.

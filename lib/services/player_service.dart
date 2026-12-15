@@ -2387,6 +2387,12 @@ class AppState extends ChangeNotifier {
       'listenStats': listenSecondsByDay,
       'trackStats': trackListenSeconds,
       'lastPlayed': lastPlayedAt,
+      'searchHistory': searchHistory,
+      'customEqPresets': customEqPresets,
+      'homeLayout': <String, dynamic>{
+        'hidden': hiddenHomeSections.toList(),
+        'order': homeSectionOrder,
+      },
       'settings': <String, dynamic>{
         'language': language,
         'theme': theme.name,
@@ -2520,6 +2526,41 @@ class AppState extends ChangeNotifier {
           ),
         );
       await prefs.setString(_keyLastPlayed, jsonEncode(lastPlayedAt));
+    }
+    if (extras['searchHistory'] is List) {
+      searchHistory
+        ..clear()
+        ..addAll((extras['searchHistory'] as List).whereType<String>());
+      await _saveSearchHistory();
+    }
+    if (extras['customEqPresets'] is Map<String, dynamic>) {
+      customEqPresets.clear();
+      (extras['customEqPresets'] as Map<String, dynamic>).forEach((key, value) {
+        if (value is List) {
+          customEqPresets[key] = value
+              .whereType<num>()
+              .map((v) => v.toDouble())
+              .toList();
+        }
+      });
+      await prefs.setString(_keyCustomEqPresets, jsonEncode(customEqPresets));
+    }
+    final homeLayout = extras['homeLayout'];
+    if (homeLayout is Map<String, dynamic>) {
+      final hidden = homeLayout['hidden'];
+      if (hidden is List) {
+        hiddenHomeSections
+          ..clear()
+          ..addAll(hidden.whereType<String>());
+        await prefs.setString(
+          _keyHiddenHome,
+          jsonEncode(hiddenHomeSections.toList()),
+        );
+      }
+      final order = homeLayout['order'];
+      if (order is List) {
+        await setHomeSectionOrder(order.whereType<String>().toList());
+      }
     }
     if (extras['queuePresets'] is List) {
       queuePresets
