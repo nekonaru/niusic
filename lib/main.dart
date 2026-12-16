@@ -404,7 +404,7 @@ class _NiusicAppState extends State<NiusicApp> {
           onOpenNowPlaying: _openNowPlaying,
         ),
       ),
-      _tab(1, LibraryScreen(state: state, strings: strings)),
+      _tab(1, LibraryScreen(state: state, strings: strings, onImport: _import)),
       _tab(2, SearchScreen(state: state, strings: strings)),
       _tab(3, PlaylistsScreen(state: state, strings: strings)),
       _tab(

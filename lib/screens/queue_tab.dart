@@ -64,7 +64,7 @@ class QueueScreen extends StatelessWidget {
 
   Widget _queueList(BuildContext context, ThemeData theme) {
     if (state.queue.isEmpty) {
-      return Center(child: Text(strings.noTrack));
+      return _EmptyState(icon: Icons.queue_music, title: strings.noTrack);
     }
     return ReorderableListView.builder(
       itemCount: state.queue.length,

@@ -1,5 +1,15 @@
 # Changelog
 
+## v51.0.0
+
+Peluncuran ber-brand dan empty state.
+
+### Peningkatan
+
+- **Layar peluncuran ber-brand.** Splash Android kini latar brand gelap dengan mark Niusic, bukan kilatan putih.
+- **Perpustakaan kosong bisa ditindak.** Empty state Perpustakaan menawarkan tombol Tambah musik.
+- **Empty state antrean konsisten.** Antrean dan tab riwayatnya memakai komponen empty state bersama.
+
 ## v50.0.0
 
 Cadangan lengkap dan polesan desain.

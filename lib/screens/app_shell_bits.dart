@@ -3,11 +3,17 @@ part of 'screens.dart';
 /// Consistent empty state for lists and tabs: icon, title, optional message
 /// and action.
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.icon, required this.title, this.message});
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    this.message,
+    this.action,
+  });
 
   final IconData icon;
   final String title;
   final String? message;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +46,10 @@ class _EmptyState extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: NiSpace.xl),
+              action!,
             ],
           ],
         ),

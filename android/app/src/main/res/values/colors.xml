@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1E1B4B</color>
+    <!-- Matches NiColors.background so the launch screen does not flash white. -->
+    <color name="launch_background_color">#0F0F23</color>
 </resources>

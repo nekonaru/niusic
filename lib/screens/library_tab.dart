@@ -1,10 +1,16 @@
 part of 'screens.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({required this.state, required this.strings, super.key});
+  const LibraryScreen({
+    required this.state,
+    required this.strings,
+    required this.onImport,
+    super.key,
+  });
 
   final AppState state;
   final AppStrings strings;
+  final VoidCallback onImport;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -259,6 +265,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   message: Platform.isAndroid
                       ? strings.scanDeviceMusicDesc
                       : strings.emptyLibraryHint,
+                  action: FilledButton.icon(
+                    onPressed: widget.onImport,
+                    icon: const Icon(Icons.folder_open),
+                    label: Text(strings.addMusic),
+                  ),
                 )
               : (state.libraryGrid || searchColumns(context) > 1)
               ? GridView.builder(

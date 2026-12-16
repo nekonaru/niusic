@@ -1,5 +1,15 @@
 # Changelog
 
+## v51.0.0
+
+Branded launch and empty states.
+
+### Improvements
+
+- **Branded launch screen.** The Android splash is now the dark brand background with the Niusic mark instead of a white flash.
+- **Actionable empty library.** The empty Library offers an Add music button.
+- **Consistent queue empty state.** The queue and its history tab use the shared empty state component.
+
 ## v50.0.0
 
 Complete backups and design polish.
