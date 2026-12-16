@@ -1,5 +1,18 @@
 # Changelog
 
+## v52.0.0
+
+Gulir cepat A-Z.
+
+### Fitur baru
+
+- **Indeks A-Z.** Daftar Perpustakaan, saat diurutkan berdasarkan nama dan cukup panjang, menampilkan strip huruf. Ketuk atau seret untuk melompat ke huruf itu, dengan getaran halus.
+- **Scrollbar desktop.** Daftar menampilkan scrollbar di desktop.
+
+### Peningkatan
+
+- **Getaran halus** saat berpindah tab.
+
 ## v51.0.0
 
 Peluncuran ber-brand dan empty state.

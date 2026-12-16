@@ -21,6 +21,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String filter = 'all';
   String view = 'songs';
   final Set<String> _selected = <String>{};
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -289,14 +296,53 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     return _libraryTile(filtered[index], context, filtered);
                   },
                 )
-              : ListView.separated(
-                  addRepaintBoundaries: true,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: filtered.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 4),
-                  itemBuilder: (context, index) =>
-                      _libraryTile(filtered[index], context, filtered),
+              : Stack(
+                  children: [
+                    Scrollbar(
+                      controller: _scroll,
+                      thumbVisibility: isDesktop(context),
+                      child: ListView.separated(
+                        controller: _scroll,
+                        addRepaintBoundaries: true,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: filtered.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 4),
+                        itemBuilder: (context, index) =>
+                            _libraryTile(filtered[index], context, filtered),
+                      ),
+                    ),
+                    if (state.librarySort == LibrarySort.name &&
+                        filtered.length >= 30)
+                      Positioned(
+                        right: 2,
+                        top: 8,
+                        bottom: 8,
+                        child: _AzIndex(
+                          starts: letterStarts(filtered),
+                          onSelected: (letter) {
+                            final index = letterStarts(filtered)[letter];
+                            if (index == null || !_scroll.hasClients) {
+                              return;
+                            }
+                            HapticFeedback.selectionClick();
+                            // Rows are about 76 px tall; clamp to the real end.
+                            final target = (index * 76.0).clamp(
+                              0.0,
+                              _scroll.position.maxScrollExtent,
+                            );
+                            _scroll.animateTo(
+                              target,
+                              duration: NiMotion.of(
+                                state.reduceMotion,
+                                NiMotion.card,
+                              ),
+                              curve: NiMotion.emphasized,
+                            );
+                          },
+                        ),
+                      ),
+                  ],
                 ),
         ),
       ],
@@ -522,5 +568,110 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (picked != null) {
       await state.addToPlaylist(picked, track);
     }
+  }
+}
+
+/// Vertical A-Z strip for fast jumps in a long, name-sorted list. Letters
+/// that exist in the list are highlighted; dragging maps the touch height to
+/// a letter.
+class _AzIndex extends StatelessWidget {
+  const _AzIndex({required this.starts, required this.onSelected});
+
+  final Map<String, int> starts;
+  final ValueChanged<String> onSelected;
+
+  static const List<String> _letters = <String>[
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+    'K',
+    'L',
+    'M',
+    'N',
+    'O',
+    'P',
+    'Q',
+    'R',
+    'S',
+    'T',
+    'U',
+    'V',
+    'W',
+    'X',
+    'Y',
+    'Z',
+    '#',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        void handle(Offset local) {
+          final height = constraints.maxHeight;
+          if (height <= 0) {
+            return;
+          }
+          final index = (local.dy / height * _letters.length).floor().clamp(
+            0,
+            _letters.length - 1,
+          );
+          onSelected(_letters[index]);
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) => handle(details.localPosition),
+          onVerticalDragUpdate: (details) => handle(details.localPosition),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: NiSpace.sm,
+                  horizontal: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.72,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final letter in _letters)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 1),
+                          child: Text(
+                            letter,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: starts.containsKey(letter)
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

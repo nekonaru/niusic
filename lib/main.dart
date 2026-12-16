@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -82,6 +83,9 @@ class _NiusicAppState extends State<NiusicApp> {
       _visitedTabs.contains(index) ? child : const SizedBox.shrink();
 
   void _selectTab(int value) {
+    if (value != index) {
+      HapticFeedback.selectionClick();
+    }
     setState(() {
       index = value;
       _visitedTabs.add(value);

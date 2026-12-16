@@ -1,5 +1,18 @@
 # Changelog
 
+## v52.0.0
+
+A-Z fast scroll.
+
+### New features
+
+- **A-Z index.** The Library list, when sorted by name and long enough, shows a letter strip. Tap or drag it to jump to that letter, with a haptic tick.
+- **Desktop scrollbar.** The list shows a scrollbar on desktop.
+
+### Improvements
+
+- **Haptic feedback** when switching tabs.
+
 ## v51.0.0
 
 Branded launch and empty states.

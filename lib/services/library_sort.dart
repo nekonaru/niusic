@@ -10,6 +10,20 @@ String _titleKey(String title) {
   return lowered.replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
 }
 
+/// First index of each letter in a list that is already sorted by name.
+/// Uses the same key as the name sort, so "The Beatles" falls under B.
+/// Non letters are grouped under `#`. Used by the A-Z fast scroll.
+Map<String, int> letterStarts(List<Track> sortedTracks) {
+  final out = <String, int>{};
+  for (var i = 0; i < sortedTracks.length; i++) {
+    final key = _titleKey(sortedTracks[i].title);
+    final first = key.isEmpty ? '#' : key[0].toUpperCase();
+    final letter = RegExp(r'[A-Z]').hasMatch(first) ? first : '#';
+    out.putIfAbsent(letter, () => i);
+  }
+  return out;
+}
+
 /// Directory that contains [track], or a label for streamed tracks.
 String folderOf(Track track) {
   final path = track.path;
