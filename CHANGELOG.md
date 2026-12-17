@@ -1,5 +1,15 @@
 # Changelog
 
+## v54.0.0
+
+Living interface.
+
+### Improvements
+
+- **Waveform progress.** The played part of the waveform is highlighted and the rest is muted, so the position reads at a glance.
+- **Onboarding backdrop.** A slow ambient gradient and the brand mark on the first page make the first launch feel like the app.
+- **Pull to refresh.** Pulling down on Home reloads the daily chart.
+
 ## v53.0.0
 
 Modern player look.

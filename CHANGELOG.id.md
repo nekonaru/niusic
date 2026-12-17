@@ -1,5 +1,15 @@
 # Changelog
 
+## v54.0.0
+
+Antarmuka yang hidup.
+
+### Peningkatan
+
+- **Progres waveform.** Bagian lagu yang sudah diputar disorot dan sisanya diredupkan, jadi posisi terbaca sekilas.
+- **Latar onboarding.** Gradien ambient yang bergerak pelan dan mark brand di halaman pertama membuat peluncuran pertama terasa seperti aplikasinya.
+- **Tarik untuk muat ulang.** Menarik ke bawah di Home memuat ulang chart harian.
+
 ## v53.0.0
 
 Tampilan pemutar yang modern.

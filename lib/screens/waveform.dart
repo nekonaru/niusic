@@ -109,6 +109,9 @@ class _WaveformBarState extends State<_WaveformBar> {
             painter: _WaveformPainter(
               data: data,
               color: Theme.of(context).colorScheme.primary,
+              // Played part is bright, the rest stays muted.
+              progress: fraction,
+              mutedColor: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -118,20 +121,33 @@ class _WaveformBarState extends State<_WaveformBar> {
 }
 
 class _WaveformPainter extends CustomPainter {
-  const _WaveformPainter({required this.data, required this.color});
+  const _WaveformPainter({
+    required this.data,
+    required this.color,
+    this.progress = 0,
+    this.mutedColor,
+  });
 
   final List<int> data;
   final Color color;
+  final double progress;
+  final Color? mutedColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final n = data.length;
     if (n < 2 || size.width <= 0 || size.height <= 0) return;
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.85)
+    final played = Paint()
+      ..color = color.withValues(alpha: 0.9)
       ..strokeWidth = 0.8
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
+    final rest = Paint()
+      ..color = (mutedColor ?? color).withValues(alpha: 0.35)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final split = size.width * progress.clamp(0.0, 1.0);
     final half = size.height / 2;
     for (var i = 0; i < n; i += 2) {
       final x = i.toDouble() / (n - 1) * size.width;
@@ -140,14 +156,17 @@ class _WaveformPainter extends CustomPainter {
       canvas.drawLine(
         Offset(x, half - half * up),
         Offset(x, half + half * down),
-        paint,
+        x <= split ? played : rest,
       );
     }
   }
 
   @override
   bool shouldRepaint(covariant _WaveformPainter old) {
-    return identical(old.data, data) == false || old.color != color;
+    return identical(old.data, data) == false ||
+        old.color != color ||
+        old.progress != progress ||
+        old.mutedColor != mutedColor;
   }
 }
 

@@ -54,6 +54,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    await _loadChart();
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -493,178 +500,181 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     };
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      children: [
-        Row(
-          children: [
-            Text(
-              strings.appName,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
-            ),
-            const Spacer(),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        children: [
+          Row(
+            children: [
+              Text(
+                strings.appName,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
                 ),
               ),
-              onPressed: widget.onImport,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(strings.addMusic),
+              const Spacer(),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
+                onPressed: widget.onImport,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(strings.addMusic),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (current != null) ...[
+            Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: widget.onOpenNowPlaying,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: _heroArtwork(current, 92),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.nowPlaying.toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                letterSpacing: 1.4,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              current.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              current.subtitle ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        iconSize: 44,
+                        tooltip: state.isPlaying ? strings.pause : strings.play,
+                        icon: Icon(
+                          state.isPlaying
+                              ? Icons.pause_circle_filled
+                              : Icons.play_circle_fill,
+                        ),
+                        onPressed: state.toggle,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(height: 20),
           ],
-        ),
-        const SizedBox(height: 20),
-        if (current != null) ...[
-          Card(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: widget.onOpenNowPlaying,
+          if (recent.isEmpty && downloads.isEmpty && state.library.isEmpty) ...[
+            const SizedBox(height: 8),
+            Card(
+              color: theme.colorScheme.surfaceContainerHighest,
               child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: _heroArtwork(current, 92),
+                    Icon(
+                      Icons.library_music,
+                      size: 40,
+                      color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            strings.nowPlaying.toUpperCase(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              letterSpacing: 1.4,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            current.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            current.subtitle ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 12),
+                    Text(
+                      strings.emptyLibrary,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    IconButton(
-                      iconSize: 44,
-                      tooltip: state.isPlaying ? strings.pause : strings.play,
-                      icon: Icon(
-                        state.isPlaying
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_fill,
+                    const SizedBox(height: 8),
+                    Text(
+                      Platform.isAndroid
+                          ? strings.scanDeviceMusicDesc
+                          : strings.emptyLibraryHint,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      onPressed: state.toggle,
                     ),
+                    const SizedBox(height: 16),
+                    if (Platform.isAndroid) ...[
+                      if (state.scanBusy)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (state.scanGranted)
+                        FilledButton.icon(
+                          onPressed: _rescanFromHome,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(strings.scanNow),
+                        )
+                      else
+                        FilledButton.icon(
+                          onPressed: _rescanFromHome,
+                          icon: const Icon(Icons.library_music),
+                          label: Text(strings.scanPermissionNeeded),
+                        ),
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        onPressed: widget.onImport,
+                        icon: const Icon(Icons.folder_open),
+                        label: Text(strings.addMusic),
+                      ),
+                    ] else
+                      FilledButton.icon(
+                        onPressed: widget.onImport,
+                        icon: const Icon(Icons.folder_open),
+                        label: Text(strings.addMusic),
+                      ),
                   ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (recent.isEmpty && downloads.isEmpty && state.library.isEmpty) ...[
-          const SizedBox(height: 8),
-          Card(
-            color: theme.colorScheme.surfaceContainerHighest,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.library_music,
-                    size: 40,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    strings.emptyLibrary,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    Platform.isAndroid
-                        ? strings.scanDeviceMusicDesc
-                        : strings.emptyLibraryHint,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (Platform.isAndroid) ...[
-                    if (state.scanBusy)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (state.scanGranted)
-                      FilledButton.icon(
-                        onPressed: _rescanFromHome,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(strings.scanNow),
-                      )
-                    else
-                      FilledButton.icon(
-                        onPressed: _rescanFromHome,
-                        icon: const Icon(Icons.library_music),
-                        label: Text(strings.scanPermissionNeeded),
-                      ),
-                    const SizedBox(height: 4),
-                    TextButton.icon(
-                      onPressed: widget.onImport,
-                      icon: const Icon(Icons.folder_open),
-                      label: Text(strings.addMusic),
-                    ),
-                  ] else
-                    FilledButton.icon(
-                      onPressed: widget.onImport,
-                      icon: const Icon(Icons.folder_open),
-                      label: Text(strings.addMusic),
-                    ),
-                ],
+            const SizedBox(height: 20),
+          ],
+          for (final key in state.homeSectionOrder)
+            if (state.homeSectionVisible(key) && sections[key] != null)
+              sections[key]!,
+          if (chartFailed && chart.isEmpty)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.wifi_off),
+                title: Text(strings.searchError),
+                trailing: TextButton(
+                  onPressed: _loadChart,
+                  child: Text(strings.retry),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
         ],
-        for (final key in state.homeSectionOrder)
-          if (state.homeSectionVisible(key) && sections[key] != null)
-            sections[key]!,
-        if (chartFailed && chart.isEmpty)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.wifi_off),
-              title: Text(strings.searchError),
-              trailing: TextButton(
-                onPressed: _loadChart,
-                child: Text(strings.retry),
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 
