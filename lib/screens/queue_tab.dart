@@ -80,10 +80,9 @@ class QueueScreen extends StatelessWidget {
           tileColor: isCurrent
               ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
               : null,
-          leading: Icon(
-            isCurrent ? Icons.graphic_eq : Icons.audiotrack,
-            color: isCurrent ? theme.colorScheme.primary : null,
-          ),
+          leading: isCurrent
+              ? _PlayingBars(animate: !state.reduceMotion)
+              : const Icon(Icons.audiotrack),
           title: Text(
             track.title,
             style: isCurrent

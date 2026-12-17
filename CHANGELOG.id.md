@@ -1,5 +1,17 @@
 # Changelog
 
+## v53.0.0
+
+Tampilan pemutar yang modern.
+
+### Peningkatan
+
+- **Latar pemutar ambient.** Layar Now Playing memblur sampul aktif di belakang konten dengan tabir gradien lembut.
+- **Indikator lagu aktif beranimasi.** Lagu aktif menampilkan tiga bar beranimasi di antrean dan hasil pencarian, statis saat animasi dikurangi.
+- **Navigasi mengambang.** Bottom bar kini pil membulat yang mengambang, bukan strip penuh tepi.
+- **Transisi pemutar.** Membuka Now Playing memakai naik dan fade singkat, bukan dorongan halaman penuh.
+- **Sheet membulat.** Bottom sheet punya sudut atas membulat dan drag handle lewat tema.
+
 ## v52.0.0
 
 Gulir cepat A-Z.

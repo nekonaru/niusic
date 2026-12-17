@@ -504,7 +504,9 @@ class _SearchScreenState extends State<SearchScreen> {
               ],
             ),
             IconButton(
-              icon: Icon(isCurrent ? Icons.graphic_eq : Icons.play_circle_fill),
+              icon: isCurrent
+                  ? _PlayingBars(size: 22, animate: !widget.state.reduceMotion)
+                  : const Icon(Icons.play_circle_fill),
               iconSize: 44,
               color: Theme.of(context).colorScheme.primary,
               tooltip: strings.playNow,

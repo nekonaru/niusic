@@ -1,5 +1,17 @@
 # Changelog
 
+## v53.0.0
+
+Modern player look.
+
+### Improvements
+
+- **Ambient player background.** The Now Playing screen blurs the current artwork behind the content with a soft gradient veil.
+- **Animated playing indicator.** The current track shows three animated bars in the queue and search results, static when motion is reduced.
+- **Floating navigation.** The bottom bar is a rounded floating pill instead of an edge-to-edge strip.
+- **Player transition.** Opening Now Playing uses a short rise and fade instead of a full page push.
+- **Rounded sheets.** Bottom sheets have rounded top corners and a drag handle through the theme.
+
 ## v52.0.0
 
 A-Z fast scroll.

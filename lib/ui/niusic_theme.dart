@@ -119,6 +119,13 @@ ThemeData niusicTheme(
       labelStyle: TextStyle(color: scheme.onSurface),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      showDragHandle: true,
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

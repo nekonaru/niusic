@@ -185,3 +185,82 @@ class _AlbumArtImage extends StatelessWidget {
     );
   }
 }
+
+/// Three animated bars marking the track that is playing. Stays static when
+/// motion is reduced.
+class _PlayingBars extends StatefulWidget {
+  const _PlayingBars({this.size = 20, this.animate = true});
+
+  final double size;
+  final bool animate;
+
+  @override
+  State<_PlayingBars> createState() => _PlayingBarsState();
+}
+
+class _PlayingBarsState extends State<_PlayingBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PlayingBars oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.animate && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value * 2 * pi;
+          final heights = <double>[
+            0.45 + 0.35 * sin(t).abs(),
+            0.75 + 0.25 * sin(t + 1.6).abs(),
+            0.35 + 0.40 * sin(t + 3.1).abs(),
+          ];
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final height in heights)
+                Container(
+                  width: widget.size / 5,
+                  height: widget.size * height,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

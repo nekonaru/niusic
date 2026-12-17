@@ -180,11 +180,36 @@ class _NiusicAppState extends State<NiusicApp> {
   }
 
   void _openNowPlaying() {
+    // A short rise and fade feels like the player unfolding from the mini
+    // player, without the heaviness of a full screen slide.
+    final duration = NiMotion.of(state.reduceMotion, NiMotion.page);
     Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        builder: (context) {
+      PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: NiMotion.of(
+          state.reduceMotion,
+          NiMotion.button,
+        ),
+        pageBuilder: (context, animation, secondaryAnimation) {
           return NowPlayingScreen(state: state, strings: _strings);
+        },
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: NiMotion.emphasized,
+            reverseCurve: NiMotion.accelerate,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.06),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
         },
       ),
     );
@@ -502,7 +527,17 @@ class _NiusicAppState extends State<NiusicApp> {
                   body: body,
                   bottomNavigationBar: Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: [_miniPlayer(strings), _navBar(strings)],
+                    children: [
+                      _miniPlayer(strings),
+                      // Floating rounded bar instead of an edge-to-edge strip.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: _navBar(strings),
+                        ),
+                      ),
+                    ],
                   ),
                 );
           return Focus(

@@ -227,99 +227,109 @@ class NowPlayingScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Theme.of(context).colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.6),
-              Theme.of(context).scaffoldBackgroundColor,
-            ],
-          ),
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: isDesktop(context)
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: GestureDetector(
-                              onHorizontalDragEnd: (details) {
-                                final velocity = details.primaryVelocity ?? 0;
-                                if (velocity < -300) {
-                                  HapticFeedback.lightImpact();
-                                  state.next();
-                                } else if (velocity > 300) {
-                                  HapticFeedback.lightImpact();
-                                  state.previous();
-                                }
-                              },
-                              child: AnimatedScale(
-                                scale: state.isPlaying ? 1.0 : 0.95,
-                                duration: NiMotion.of(
-                                  state.reduceMotion,
-                                  NiMotion.hero,
+      body: Stack(
+        children: [
+          Positioned.fill(child: _ambientArt(context, track)),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.6),
+                  Theme.of(context).scaffoldBackgroundColor,
+                ],
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: isDesktop(context)
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Center(
+                                child: GestureDetector(
+                                  onHorizontalDragEnd: (details) {
+                                    final velocity =
+                                        details.primaryVelocity ?? 0;
+                                    if (velocity < -300) {
+                                      HapticFeedback.lightImpact();
+                                      state.next();
+                                    } else if (velocity > 300) {
+                                      HapticFeedback.lightImpact();
+                                      state.previous();
+                                    }
+                                  },
+                                  child: AnimatedScale(
+                                    scale: state.isPlaying ? 1.0 : 0.95,
+                                    duration: NiMotion.of(
+                                      state.reduceMotion,
+                                      NiMotion.hero,
+                                    ),
+                                    curve: NiMotion.emphasized,
+                                    child: _artwork(track),
+                                  ),
                                 ),
-                                curve: NiMotion.emphasized,
-                                child: _artwork(track),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 32),
-                        Expanded(
-                          child: _FocusGate(
-                            enabled: state.focusMode,
-                            strings: strings,
-                            child: ValueListenableBuilder<Duration>(
+                            const SizedBox(width: 32),
+                            Expanded(
+                              child: _FocusGate(
+                                enabled: state.focusMode,
+                                strings: strings,
+                                child: ValueListenableBuilder<Duration>(
+                                  valueListenable: state.positionNotifier,
+                                  builder: (context, position, child) =>
+                                      _controls(
+                                        context,
+                                        track,
+                                        position.inSeconds.toDouble().clamp(
+                                          0.0,
+                                          max,
+                                        ),
+                                        max,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedScale(
+                              scale: state.isPlaying ? 1.0 : 0.95,
+                              duration: NiMotion.of(
+                                state.reduceMotion,
+                                NiMotion.hero,
+                              ),
+                              curve: NiMotion.emphasized,
+                              child: _artwork(track, size: 260),
+                            ),
+                            const SizedBox(height: 28),
+                            ValueListenableBuilder<Duration>(
                               valueListenable: state.positionNotifier,
-                              builder: (context, position, child) => _controls(
-                                context,
-                                track,
-                                position.inSeconds.toDouble().clamp(0.0, max),
-                                max,
+                              builder: (context, position, child) => Column(
+                                children: _controlRows(
+                                  context,
+                                  track,
+                                  position.inSeconds.toDouble().clamp(0.0, max),
+                                  max,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedScale(
-                          scale: state.isPlaying ? 1.0 : 0.95,
-                          duration: NiMotion.of(
-                            state.reduceMotion,
-                            NiMotion.hero,
-                          ),
-                          curve: NiMotion.emphasized,
-                          child: _artwork(track, size: 260),
-                        ),
-                        const SizedBox(height: 28),
-                        ValueListenableBuilder<Duration>(
-                          valueListenable: state.positionNotifier,
-                          builder: (context, position, child) => Column(
-                            children: _controlRows(
-                              context,
-                              track,
-                              position.inSeconds.toDouble().clamp(0.0, max),
-                              max,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
     final art = track?.thumbnailUrl;
@@ -642,6 +652,52 @@ class NowPlayingScreen extends StatelessWidget {
     return [
       _FocusGate(enabled: state.focusMode, strings: strings, child: controls),
     ];
+  }
+
+  /// Blurred, dimmed artwork behind the player. Decorative only, so it is
+  /// excluded from hit testing and repaints.
+  Widget _ambientArt(BuildContext context, Track? track) {
+    final theme = Theme.of(context);
+    final thumb = track?.thumbnailUrl;
+    final albumId = track?.albumId;
+    Widget? image;
+    if (thumb != null && Uri.tryParse(thumb)?.scheme == 'https') {
+      image = Image.network(
+        thumb,
+        fit: BoxFit.cover,
+        cacheWidth: 160,
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      );
+    } else if (albumId != null && albumId > 0) {
+      image = _AlbumArtImage(state: state, albumId: albumId, size: 320);
+    }
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (image != null)
+            RepaintBoundary(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                child: Opacity(opacity: 0.35, child: image),
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  theme.colorScheme.surface.withValues(alpha: 0.25),
+                  theme.colorScheme.surface.withValues(alpha: 0.78),
+                  theme.colorScheme.surface,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
