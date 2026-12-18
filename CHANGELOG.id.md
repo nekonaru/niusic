@@ -1,5 +1,14 @@
 # Changelog
 
+## v60.0.0
+
+Hapus data menyeluruh.
+
+### Perbaikan bug
+
+- **Hapus semua data benar benar menghapus.** Aksi ini dulu menyisakan mood, cache lirik, posisi lanjut, gain, preset, stasiun favorit, statistik dengar, riwayat pencarian, preset EQ kustom, dan tata letak Home. Semuanya kini dihapus, sementara pengaturan dan akun terhubung tetap.
+- **Hapus semua data tidak bisa gagal karena player.** Player platform yang tidak tersedia tidak lagi membatalkan proses.
+
 ## v59.0.0
 
 Keamanan scan.

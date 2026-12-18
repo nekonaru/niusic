@@ -98,8 +98,8 @@ class AppStrings {
   String get volume => isId ? 'Volume' : 'Volume';
   String get clearData => isId ? 'Hapus semua data' : 'Clear all data';
   String get clearDataConfirm => isId
-      ? 'Hapus perpustakaan, playlist, dan riwayat?'
-      : 'Clear library, playlists, and history?';
+      ? 'Hapus perpustakaan, playlist, riwayat, dan data dengar? Akun yang terhubung tidak diputus.'
+      : 'Clear library, playlists, history, and listening data? Connected accounts stay signed in.';
   String get shuffle => isId ? 'Acak' : 'Shuffle';
   String get repeat => isId ? 'Ulangi' : 'Repeat';
   String get repeatOff => isId ? 'Mati' : 'Off';

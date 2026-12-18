@@ -4786,7 +4786,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> clearAll() async {
-    await player.stop();
+    try {
+      await player.stop();
+    } catch (_) {
+      // Platform player unavailable. The rest still has to be wiped.
+    }
     _sourceLoaded = false;
     // Free downloaded audio files on disk before wiping metadata.
     for (final track in downloadedTracks()) {
@@ -4812,10 +4816,48 @@ class AppState extends ChangeNotifier {
     sleepMinutes = null;
     _sleepTimer?.cancel();
     _fadeTimer?.cancel();
-    unawaited(player.setVolume(volume));
+    // The next playback applies the user volume again, so no player call here.
     playCounts.clear();
+    // Every other piece of user content: metadata edits, moods, lyrics,
+    // resume positions, gains, presets, stations, listening data, search
+    // history, custom EQ, and the Home layout.
+    metaTitle.clear();
+    metaArtist.clear();
+    metaAlbum.clear();
+    trackMoods.clear();
+    lyricsCache.clear();
+    resumePositions.clear();
+    replayGains.clear();
+    queuePresets.clear();
+    favoriteStations.clear();
+    listenSecondsByDay.clear();
+    trackListenSeconds.clear();
+    lastPlayedAt.clear();
+    searchHistory.clear();
+    customEqPresets.clear();
+    hiddenHomeSections.clear();
+    homeSectionOrder = List<String>.of(homeSections);
     final prefs = await _getPrefs();
-    await prefs.remove(_keyPlayCounts);
+    for (final key in <String>[
+      _keyPlayCounts,
+      _keyMetaOverrides,
+      _keyMoods,
+      _keyLyricsCache,
+      _keyResumePositions,
+      _keyReplayGain,
+      _keyQueuePresets,
+      _keyFavoriteStations,
+      _keyStats,
+      _keyTrackStats,
+      _keyLastPlayed,
+      _keySearchHistory,
+      _keyCustomEqPresets,
+      _keyHiddenHome,
+      _keyHomeOrder,
+      _keySleepDeadline,
+    ]) {
+      await prefs.remove(key);
+    }
     await _saveLibrary();
     await _savePlaylists();
     await _saveHistory();

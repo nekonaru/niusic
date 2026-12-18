@@ -1,5 +1,14 @@
 # Changelog
 
+## v60.0.0
+
+Complete data wipe.
+
+### Bug fixes
+
+- **Clear all data really clears it.** The action used to keep moods, lyrics cache, resume positions, gains, presets, favorite stations, listening stats, search history, custom EQ presets, and the Home layout. All of it is removed now, while settings and connected accounts stay.
+- **Clear all data cannot fail on the player.** A missing platform player no longer aborts the wipe.
+
 ## v59.0.0
 
 Scan safety.
