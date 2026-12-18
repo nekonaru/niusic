@@ -1598,6 +1598,9 @@ class AppState extends ChangeNotifier {
     final playingId = current?.id;
     final libraryCopy = List<Track>.of(library);
     final queueCopy = List<Track>.of(queue);
+    // Snapshot before the merge: the synchronous fallback mutates libraryCopy
+    // in place, so the ids must be captured first.
+    final beforeIds = <String>{for (final track in libraryCopy) track.id};
     late ({int added, int pruned, List<Track> library, List<Track> queue})
     outcome;
     try {
@@ -1630,12 +1633,25 @@ class AppState extends ChangeNotifier {
         queue: queueCopy,
       );
     }
-    library
-      ..clear()
-      ..addAll(outcome.library);
-    queue
-      ..clear()
-      ..addAll(outcome.queue);
+    // Apply only the difference. Replacing the whole lists would undo any
+    // edit, deletion, or queue change the user made while the isolate ran.
+    final afterIds = <String>{for (final track in outcome.library) track.id};
+    final removed = beforeIds.difference(afterIds);
+    final addedTracks = outcome.library
+        .where((track) => !beforeIds.contains(track.id))
+        .toList();
+    if (removed.isNotEmpty) {
+      library.removeWhere((track) => removed.contains(track.id));
+    }
+    for (final track in addedTracks) {
+      if (!library.any((t) => t.id == track.id)) {
+        library.add(track);
+      }
+    }
+    if (removed.isNotEmpty) {
+      // Stale queue entries of pruned tracks, same as the merge would do.
+      queue.removeWhere((track) => !library.contains(track));
+    }
     final result = (added: outcome.added, pruned: outcome.pruned);
     if (result.pruned > 0) {
       if (queue.isEmpty) {

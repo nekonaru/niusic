@@ -1,5 +1,13 @@
 # Changelog
 
+## v59.0.0
+
+Keamanan scan.
+
+### Perbaikan bug
+
+- **Scan tidak lagi membatalkan perubahanmu.** Menggabungkan hasil scan dulu menimpa seluruh perpustakaan dan antrean, menghapus edit, penghapusan, atau perubahan antrean yang terjadi selama scan. Kini hanya lagu yang ditambah dan dihapus yang diterapkan.
+
 ## v58.0.0
 
 Fokus antrean.

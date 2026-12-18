@@ -1,5 +1,13 @@
 # Changelog
 
+## v59.0.0
+
+Scan safety.
+
+### Bug fixes
+
+- **A scan no longer undoes your changes.** Merging scanned files used to replace the whole library and queue, discarding edits, deletions, or queue changes made while the scan ran. Only the added and removed tracks are applied now.
+
 ## v58.0.0
 
 Queue focus.
