@@ -1,5 +1,13 @@
 # Changelog
 
+## v58.0.0
+
+Queue focus.
+
+### Improvements
+
+- **The queue opens at the current track.** A long queue no longer starts at the top; the list is scrolled to the song that is playing.
+
 ## v57.0.0
 
 Native back behavior.

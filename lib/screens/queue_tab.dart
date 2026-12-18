@@ -8,7 +8,6 @@ class QueueScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.queue),
@@ -53,7 +52,7 @@ class QueueScreen extends StatelessWidget {
             ),
             Expanded(
               child: TabBarView(
-                children: [_queueList(context, theme), _historyList(context)],
+                children: [_queueList(context), _historyList(context)],
               ),
             ),
           ],
@@ -62,57 +61,11 @@ class QueueScreen extends StatelessWidget {
     );
   }
 
-  Widget _queueList(BuildContext context, ThemeData theme) {
+  Widget _queueList(BuildContext context) {
     if (state.queue.isEmpty) {
       return _EmptyState(icon: Icons.queue_music, title: strings.noTrack);
     }
-    return ReorderableListView.builder(
-      itemCount: state.queue.length,
-      onReorderItem: (oldIndex, newIndex) {
-        state.moveQueueItem(oldIndex, newIndex);
-      },
-      itemBuilder: (context, index) {
-        final track = state.queue[index];
-        final isCurrent = index == state.queueIndex;
-        return ListTile(
-          // Include the index so duplicate tracks get distinct keys.
-          key: ValueKey<String>('${track.id}#$index'),
-          tileColor: isCurrent
-              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
-              : null,
-          leading: isCurrent
-              ? _PlayingBars(animate: !state.reduceMotion)
-              : const Icon(Icons.audiotrack),
-          title: Text(
-            track.title,
-            style: isCurrent
-                ? TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.primary,
-                  )
-                : null,
-          ),
-          subtitle: Text(track.subtitle ?? ''),
-          trailing: IconButton(
-            icon: const Icon(Icons.remove_circle_outline),
-            tooltip: strings.delete,
-            onPressed: () {
-              state.removeQueueItem(index);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(track.title),
-                  action: SnackBarAction(
-                    label: strings.undo,
-                    onPressed: state.undoQueueRemove,
-                  ),
-                ),
-              );
-            },
-          ),
-          onTap: () => state.playAt(index),
-        );
-      },
-    );
+    return _QueueList(state: state, strings: strings);
   }
 
   Widget _historyList(BuildContext context) {
@@ -1192,6 +1145,102 @@ class _ImportProgressDialogState extends State<_ImportProgressDialog> {
             child: Text(widget.strings.cancel),
           ),
       ],
+    );
+  }
+}
+
+/// Queue list that opens scrolled to the track that is playing, so a long
+/// queue does not start at the top.
+class _QueueList extends StatefulWidget {
+  const _QueueList({required this.state, required this.strings});
+
+  final AppState state;
+  final AppStrings strings;
+
+  @override
+  State<_QueueList> createState() => _QueueListState();
+}
+
+class _QueueListState extends State<_QueueList> {
+  final ScrollController _scroll = ScrollController();
+
+  // Approximate height of one ListTile with a subtitle.
+  static const double _rowExtent = 72;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final index = widget.state.queueIndex;
+      if (!_scroll.hasClients || index <= 0) {
+        return;
+      }
+      final target = (index * _rowExtent).clamp(
+        0.0,
+        _scroll.position.maxScrollExtent,
+      );
+      _scroll.jumpTo(target);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final strings = widget.strings;
+    final theme = Theme.of(context);
+    return ReorderableListView.builder(
+      scrollController: _scroll,
+      itemCount: state.queue.length,
+      onReorderItem: (oldIndex, newIndex) {
+        state.moveQueueItem(oldIndex, newIndex);
+      },
+      itemBuilder: (context, index) {
+        final track = state.queue[index];
+        final isCurrent = index == state.queueIndex;
+        return ListTile(
+          // Include the index so duplicate tracks get distinct keys.
+          key: ValueKey<String>('${track.id}#$index'),
+          tileColor: isCurrent
+              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
+              : null,
+          leading: isCurrent
+              ? _PlayingBars(animate: !state.reduceMotion)
+              : const Icon(Icons.audiotrack),
+          title: Text(
+            track.title,
+            style: isCurrent
+                ? TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  )
+                : null,
+          ),
+          subtitle: Text(track.subtitle ?? ''),
+          trailing: IconButton(
+            icon: const Icon(Icons.remove_circle_outline),
+            tooltip: strings.delete,
+            onPressed: () {
+              state.removeQueueItem(index);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(track.title),
+                  action: SnackBarAction(
+                    label: strings.undo,
+                    onPressed: state.undoQueueRemove,
+                  ),
+                ),
+              );
+            },
+          ),
+          onTap: () => state.playAt(index),
+        );
+      },
     );
   }
 }

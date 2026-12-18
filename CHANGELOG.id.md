@@ -1,5 +1,13 @@
 # Changelog
 
+## v58.0.0
+
+Fokus antrean.
+
+### Peningkatan
+
+- **Antrean terbuka di lagu aktif.** Antrean panjang tidak lagi mulai dari atas; daftar digulir ke lagu yang sedang diputar.
+
 ## v57.0.0
 
 Perilaku back yang native.
