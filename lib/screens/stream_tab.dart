@@ -222,7 +222,7 @@ class _SearchScreenState extends State<SearchScreen> {
             child: RadioOnlineView(state: widget.state, strings: strings),
           )
         else if (loading)
-          Expanded(child: Center(child: CircularProgressIndicator()))
+          Expanded(child: _SearchSkeleton(animate: !widget.state.reduceMotion))
         else if (failed)
           Expanded(
             child: Center(

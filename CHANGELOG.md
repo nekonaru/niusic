@@ -1,5 +1,14 @@
 # Changelog
 
+## v63.0.0
+
+Modern loading and transitions.
+
+### Improvements
+
+- **Shimmer skeletons.** Online search shows placeholder rows with a sliding highlight while loading instead of an empty spinner, and stays static with Reduce motion.
+- **Consistent page transitions.** Every pushed page uses the Material 3 fade forwards transition on Android and desktop.
+
 ## v62.0.0
 
 One download path.

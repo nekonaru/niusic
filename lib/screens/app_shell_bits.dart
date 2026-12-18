@@ -264,3 +264,135 @@ class _PlayingBarsState extends State<_PlayingBars>
     );
   }
 }
+
+/// Sliding highlight over placeholder shapes. Static when motion is reduced.
+class _Shimmer extends StatefulWidget {
+  const _Shimmer({required this.child, this.animate = true});
+
+  final Widget child;
+  final bool animate;
+
+  @override
+  State<_Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<_Shimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.animate) {
+      return widget.child;
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final base = scheme.surfaceContainerHighest;
+    final highlight = Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: 0.08),
+      base,
+    );
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => LinearGradient(
+            colors: <Color>[base, highlight, base],
+            stops: const <double>[0.35, 0.5, 0.65],
+            transform: _SlideGradient(_controller.value),
+          ).createShader(bounds),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _SlideGradient extends GradientTransform {
+  const _SlideGradient(this.progress);
+
+  final double progress;
+
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    // Sweep the highlight band from the left edge to the right edge.
+    return Matrix4.translationValues(bounds.width * (progress * 2 - 1), 0, 0);
+  }
+}
+
+/// Placeholder rows shown while online search results load.
+class _SearchSkeleton extends StatelessWidget {
+  const _SearchSkeleton({this.animate = true});
+
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context).colorScheme.surfaceContainerHighest;
+    Widget box(double? width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: base,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+    return _Shimmer(
+      animate: animate,
+      child: ListView(
+        padding: const EdgeInsets.all(8),
+        children: [
+          for (var i = 0; i < 6; i++)
+            Card(
+              clipBehavior: Clip.antiAlias,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: base,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          box(null, 12),
+                          const SizedBox(height: 8),
+                          box(140, 10),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

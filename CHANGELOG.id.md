@@ -1,5 +1,14 @@
 # Changelog
 
+## v63.0.0
+
+Pemuatan dan transisi modern.
+
+### Peningkatan
+
+- **Skeleton shimmer.** Pencarian online menampilkan baris placeholder dengan kilau bergerak saat memuat, bukan spinner kosong, dan diam saat Kurangi animasi aktif.
+- **Transisi halaman konsisten.** Setiap halaman yang dibuka memakai transisi fade forwards Material 3 di Android dan desktop.
+
 ## v62.0.0
 
 Satu jalur unduhan.
