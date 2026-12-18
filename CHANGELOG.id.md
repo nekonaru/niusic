@@ -1,5 +1,13 @@
 # Changelog
 
+## v62.0.0
+
+Satu jalur unduhan.
+
+### Perbaikan bug
+
+- **Tidak ada unduhan bertumpuk.** Mengunduh hasil pencarian memakai jalur terpisah dari antrean unduhan, jadi dua unduhan bisa berjalan bersamaan dan saling menimpa progres. Semua unduhan kini lewat satu worker antrean.
+
 ## v61.0.0
 
 Refresh dan konsistensi radio.

@@ -1,5 +1,13 @@
 # Changelog
 
+## v62.0.0
+
+One download path.
+
+### Bug fixes
+
+- **No overlapping downloads.** Downloading a search result used a separate path from the download queue, so two downloads could run at once and overwrite each other's progress. Every download now goes through the single queue worker.
+
 ## v61.0.0
 
 Refresh and radio consistency.

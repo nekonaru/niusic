@@ -12,8 +12,8 @@ class SettingsScreen extends StatefulWidget {
   final AppStrings strings;
   final VoidCallback onChanged;
 
-  static const String version = '61.0.0';
-  static const String buildNumber = '96';
+  static const String version = '62.0.0';
+  static const String buildNumber = '97';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();

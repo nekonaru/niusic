@@ -3079,18 +3079,28 @@ class AppState extends ChangeNotifier {
     return library.where((t) => t.isDownloaded).toList();
   }
 
-  Future<void> downloadVideo(
-    VideoResult video, {
-    void Function(int received, int total)? onProgress,
-  }) async {
-    final videoId = video.videoId;
-    final url = await streamService.resolveAudioUrl(videoId);
-    final path = await downloadService.downloadTo(
-      url,
-      videoId,
-      onProgress: onProgress,
-    );
-    await _commitDownload(video, path);
+  /// Downloads a video through the shared download queue. The track is added
+  /// to the library first so the worker can find and update it.
+  Future<void> downloadVideo(VideoResult video) async {
+    final trackId = 'yt:${video.videoId}';
+    Track track;
+    final index = library.indexWhere((t) => t.id == trackId);
+    if (index >= 0) {
+      track = library[index];
+    } else {
+      track = Track.remote(
+        videoId: video.videoId,
+        title: video.title,
+        author: video.author,
+        thumbnailUrl: video.thumbnailUrl,
+        durationSeconds: video.durationSeconds,
+      );
+      library.add(track);
+      _libraryIndex[track.id] = library.length - 1;
+      _lowerTitles[track.id] = track.title.toLowerCase();
+      await _saveLibrary();
+    }
+    await enqueueDownloads(<Track>[track]);
   }
 
   /// Downloads several tracks one at a time. One failure does not cancel the
@@ -3111,32 +3121,6 @@ class AppState extends ChangeNotifier {
       onProgress?.call(i + 1, videos.length, video.title);
     }
     return saved;
-  }
-
-  Future<void> _commitDownload(VideoResult video, String path) async {
-    final videoId = video.videoId;
-    final existing = library.indexWhere((t) => t.id == 'yt:$videoId');
-    if (existing >= 0) {
-      library[existing] = library[existing].copyWithDownload(path);
-      final q = queue.indexWhere((t) => t.id == 'yt:$videoId');
-      if (q >= 0) {
-        queue[q] = queue[q].copyWithDownload(path);
-      }
-    } else {
-      final track = Track.remote(
-        videoId: videoId,
-        title: video.title,
-        author: video.author,
-        thumbnailUrl: video.thumbnailUrl,
-        durationSeconds: video.durationSeconds,
-      ).copyWithDownload(path);
-      library.add(track);
-      _libraryIndex[track.id] = library.length - 1;
-      _lowerTitles[track.id] = track.title.toLowerCase();
-    }
-    _invalidateStorage();
-    await _saveLibrary();
-    notifyListeners();
   }
 
   /// Downloads the current online track to disk. Radio streams are skipped.
