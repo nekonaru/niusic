@@ -1,5 +1,14 @@
 # Changelog
 
+## v55.0.0
+
+Player centerpiece.
+
+### Improvements
+
+- **Gradient play button.** The main control is now a large circular gradient button with a soft shadow, animated icon, and a buffering spinner inside it.
+- **Tab fade.** Switching tabs fades the new page in while keeping every tab's state alive.
+
 ## v54.0.0
 
 Living interface.

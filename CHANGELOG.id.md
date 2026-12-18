@@ -1,5 +1,14 @@
 # Changelog
 
+## v55.0.0
+
+Pusat visual pemutar.
+
+### Peningkatan
+
+- **Tombol putar bergradien.** Kontrol utama kini tombol bulat besar dengan gradien, bayangan lembut, ikon beranimasi, dan spinner buffering di dalamnya.
+- **Fade antar tab.** Berpindah tab memudarkan halaman baru masuk sambil menjaga state setiap tab tetap hidup.
+
 ## v54.0.0
 
 Antarmuka yang hidup.

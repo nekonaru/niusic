@@ -561,33 +561,7 @@ class NowPlayingScreen extends StatelessWidget {
               tooltip: strings.previous,
               onPressed: state.previous,
             ),
-            if (state.isBuffering)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: CircularProgressIndicator(strokeWidth: 4),
-                ),
-              )
-            else
-              IconButton(
-                icon: AnimatedSwitcher(
-                  duration: NiMotion.of(state.reduceMotion, NiMotion.button),
-                  transitionBuilder: (child, animation) =>
-                      ScaleTransition(scale: animation, child: child),
-                  child: Icon(
-                    state.isPlaying ? Icons.pause_circle : Icons.play_circle,
-                    key: ValueKey<bool>(state.isPlaying),
-                  ),
-                ),
-                iconSize: 56,
-                tooltip: state.isPlaying ? strings.pause : strings.play,
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  state.toggle();
-                },
-              ),
+            _PlayPauseButton(state: state, strings: strings),
             IconButton(
               icon: Icon(Icons.skip_next),
               tooltip: strings.next,
@@ -1022,6 +996,76 @@ class _RelatedSheetState extends State<_RelatedSheet> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Large gradient play button. It is the visual anchor of the player, so it
+/// gets its own shape, shadow, and animated icon instead of a plain icon
+/// button.
+class _PlayPauseButton extends StatelessWidget {
+  const _PlayPauseButton({required this.state, required this.strings});
+
+  final AppState state;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final duration = NiMotion.of(state.reduceMotion, NiMotion.button);
+    return Semantics(
+      button: true,
+      label: state.isPlaying ? strings.pause : strings.play,
+      child: Tooltip(
+        message: state.isPlaying ? strings.pause : strings.play,
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            state.toggle();
+          },
+          child: AnimatedContainer(
+            duration: duration,
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [scheme.primary, scheme.tertiary],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: state.isBuffering
+                ? Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: scheme.onPrimary,
+                    ),
+                  )
+                : AnimatedSwitcher(
+                    duration: duration,
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      state.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      key: ValueKey<bool>(state.isPlaying),
+                      size: 42,
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+          ),
         ),
       ),
     );

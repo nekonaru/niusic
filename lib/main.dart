@@ -69,7 +69,8 @@ class NiusicApp extends StatefulWidget {
   State<NiusicApp> createState() => _NiusicAppState();
 }
 
-class _NiusicAppState extends State<NiusicApp> {
+class _NiusicAppState extends State<NiusicApp>
+    with SingleTickerProviderStateMixin {
   late final AppState state = widget.state;
   int index = 0;
   bool loaded = false;
@@ -82,9 +83,24 @@ class _NiusicAppState extends State<NiusicApp> {
   Widget _tab(int index, Widget child) =>
       _visitedTabs.contains(index) ? child : const SizedBox.shrink();
 
+  // Fades the new tab in. The IndexedStack itself is never recreated, so each
+  // tab keeps its state.
+  late final AnimationController _tabFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final Animation<double> _tabOpacity = CurvedAnimation(
+    parent: _tabFade,
+    curve: NiMotion.emphasized,
+  );
+
   void _selectTab(int value) {
     if (value != index) {
       HapticFeedback.selectionClick();
+      if (!state.reduceMotion) {
+        _tabFade.forward(from: 0);
+      }
     }
     setState(() {
       index = value;
@@ -131,6 +147,7 @@ class _NiusicAppState extends State<NiusicApp> {
     WidgetsBinding.instance.removeObserver(_lifecycleObserver);
     state.removeListener(_onStateChanged);
     state.uiEpoch.removeListener(_onUiChanged);
+    _tabFade.dispose();
     state.dispose();
     super.dispose();
   }
@@ -489,7 +506,10 @@ class _NiusicAppState extends State<NiusicApp> {
                         ),
                       ),
                     Expanded(
-                      child: IndexedStack(index: index, children: pages),
+                      child: FadeTransition(
+                        opacity: _tabOpacity,
+                        child: IndexedStack(index: index, children: pages),
+                      ),
                     ),
                   ],
                 )
