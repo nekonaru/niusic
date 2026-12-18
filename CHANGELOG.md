@@ -1,5 +1,13 @@
 # Changelog
 
+## v56.0.0
+
+Import keeps the queue.
+
+### Bug fixes
+
+- **Importing files no longer replaces the queue.** Importing audio while something is playing used to reset the queue to the whole library, which could leave the UI pointing at a different track than the audio. The queue is only seeded when it is empty.
+
 ## v55.0.0
 
 Player centerpiece.

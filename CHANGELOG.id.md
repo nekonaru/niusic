@@ -1,5 +1,13 @@
 # Changelog
 
+## v56.0.0
+
+Impor menjaga antrean.
+
+### Perbaikan bug
+
+- **Impor file tidak lagi menimpa antrean.** Mengimpor audio saat lagu berjalan dulu mengembalikan antrean ke seluruh perpustakaan, sehingga UI bisa menunjuk lagu berbeda dari audio. Antrean kini hanya diisi saat kosong.
+
 ## v55.0.0
 
 Pusat visual pemutar.

@@ -1826,7 +1826,11 @@ class AppState extends ChangeNotifier {
     }
     if (added > 0) {
       await _saveLibrary();
-      queue = List<Track>.of(library);
+      // Importing must not replace a queue that is already playing. Only an
+      // empty queue is seeded with the whole library.
+      if (queue.isEmpty) {
+        queue = List<Track>.of(library);
+      }
       queueVersion++;
       notifyListeners();
     }
