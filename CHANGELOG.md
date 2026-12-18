@@ -1,5 +1,13 @@
 # Changelog
 
+## v57.0.0
+
+Native back behavior.
+
+### Improvements
+
+- **Back returns Home first.** On Android, pressing back from any tab returns to Home, and only leaves the app from Home, like native apps.
+
 ## v56.0.0
 
 Import keeps the queue.

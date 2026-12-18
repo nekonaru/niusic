@@ -85,15 +85,8 @@ class _NiusicAppState extends State<NiusicApp>
 
   // Fades the new tab in. The IndexedStack itself is never recreated, so each
   // tab keeps its state.
-  late final AnimationController _tabFade = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    value: 1,
-  );
-  late final Animation<double> _tabOpacity = CurvedAnimation(
-    parent: _tabFade,
-    curve: NiMotion.emphasized,
-  );
+  late final AnimationController _tabFade;
+  late final Animation<double> _tabOpacity;
 
   void _selectTab(int value) {
     if (value != index) {
@@ -114,6 +107,13 @@ class _NiusicAppState extends State<NiusicApp>
   @override
   void initState() {
     super.initState();
+    // Created here, not lazily: dispose must never be the first access.
+    _tabFade = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1,
+    );
+    _tabOpacity = CurvedAnimation(parent: _tabFade, curve: NiMotion.emphasized);
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
     state.addListener(_onStateChanged);
     state.uiEpoch.addListener(_onUiChanged);
@@ -560,38 +560,49 @@ class _NiusicAppState extends State<NiusicApp>
                     ],
                   ),
                 );
-          return Focus(
-            autofocus: true,
-            child: Shortcuts(
-              shortcuts: niusicShortcuts,
-              child: Actions(
-                actions: <Type, Action<Intent>>{
-                  TogglePlayIntent: CallbackAction<TogglePlayIntent>(
-                    onInvoke: (_) => state.toggle(),
+          // Native Android behavior: back returns to Home first, and only
+          // leaves the app from Home.
+          return PopScope(
+            key: const ValueKey<String>('root-pop'),
+            canPop: index == 0,
+            onPopInvokedWithResult: (didPop, result) {
+              if (!didPop) {
+                _selectTab(0);
+              }
+            },
+            child: Focus(
+              autofocus: true,
+              child: Shortcuts(
+                shortcuts: niusicShortcuts,
+                child: Actions(
+                  actions: <Type, Action<Intent>>{
+                    TogglePlayIntent: CallbackAction<TogglePlayIntent>(
+                      onInvoke: (_) => state.toggle(),
+                    ),
+                    SeekForwardIntent: CallbackAction<SeekForwardIntent>(
+                      onInvoke: (i) => state.seekRelative(i.seconds),
+                    ),
+                    SeekBackwardIntent: CallbackAction<SeekBackwardIntent>(
+                      onInvoke: (i) => state.seekRelative(-i.seconds),
+                    ),
+                    NextTrackIntent: CallbackAction<NextTrackIntent>(
+                      onInvoke: (_) => state.next(),
+                    ),
+                    PreviousTrackIntent: CallbackAction<PreviousTrackIntent>(
+                      onInvoke: (_) => state.previous(),
+                    ),
+                    VolumeUpIntent: CallbackAction<VolumeUpIntent>(
+                      onInvoke: (_) => state.adjustVolume(0.05),
+                    ),
+                    VolumeDownIntent: CallbackAction<VolumeDownIntent>(
+                      onInvoke: (_) => state.adjustVolume(-0.05),
+                    ),
+                  },
+                  child: _DropFiles(
+                    hint: strings.dropToAdd,
+                    onFiles: state.openExternalFiles,
+                    child: scaffold,
                   ),
-                  SeekForwardIntent: CallbackAction<SeekForwardIntent>(
-                    onInvoke: (i) => state.seekRelative(i.seconds),
-                  ),
-                  SeekBackwardIntent: CallbackAction<SeekBackwardIntent>(
-                    onInvoke: (i) => state.seekRelative(-i.seconds),
-                  ),
-                  NextTrackIntent: CallbackAction<NextTrackIntent>(
-                    onInvoke: (_) => state.next(),
-                  ),
-                  PreviousTrackIntent: CallbackAction<PreviousTrackIntent>(
-                    onInvoke: (_) => state.previous(),
-                  ),
-                  VolumeUpIntent: CallbackAction<VolumeUpIntent>(
-                    onInvoke: (_) => state.adjustVolume(0.05),
-                  ),
-                  VolumeDownIntent: CallbackAction<VolumeDownIntent>(
-                    onInvoke: (_) => state.adjustVolume(-0.05),
-                  ),
-                },
-                child: _DropFiles(
-                  hint: strings.dropToAdd,
-                  onFiles: state.openExternalFiles,
-                  child: scaffold,
                 ),
               ),
             ),

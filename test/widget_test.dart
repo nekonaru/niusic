@@ -20,6 +20,24 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
+  testWidgets('back returns to home before leaving', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = AppState();
+    await tester.pumpWidget(NiusicApp(state: state));
+    await tester.pump();
+    PopScope popScope() =>
+        tester.widget<PopScope>(find.byKey(const ValueKey<String>('root-pop')));
+    expect(popScope().canPop, isTrue);
+    await tester.tap(find.text('Library'));
+    await tester.pump();
+    expect(popScope().canPop, isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(popScope().canPop, isTrue);
+  });
+
   testWidgets('Niusic uses rail on wide screens', (tester) async {
     tester.view.physicalSize = Size(1400, 900);
     tester.view.devicePixelRatio = 1;

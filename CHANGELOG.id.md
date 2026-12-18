@@ -1,5 +1,13 @@
 # Changelog
 
+## v57.0.0
+
+Perilaku back yang native.
+
+### Peningkatan
+
+- **Back kembali ke Beranda dulu.** Di Android, menekan back dari tab mana pun kembali ke Beranda, dan hanya keluar aplikasi dari Beranda, seperti aplikasi native.
+
 ## v56.0.0
 
 Impor menjaga antrean.
