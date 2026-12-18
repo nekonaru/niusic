@@ -19,6 +19,9 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
   List<RadioStation> stations = <RadioStation>[];
   bool loading = true;
   bool failed = false;
+  // Drops responses of older loads so a slow request cannot overwrite a newer
+  // country or search selection.
+  int _loadToken = 0;
   Timer? _debounce;
   String? countryFilter;
 
@@ -36,6 +39,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
   }
 
   Future<void> _loadTop() async {
+    final token = ++_loadToken;
     setState(() {
       loading = true;
       failed = false;
@@ -43,7 +47,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
     });
     try {
       final found = await widget.state.radioService.topStations();
-      if (!mounted) return;
+      if (!mounted || token != _loadToken) return;
       setState(() {
         stations = found;
         loading = false;
@@ -58,6 +62,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
   }
 
   Future<void> _loadCountry(String country) async {
+    final token = ++_loadToken;
     setState(() {
       loading = true;
       failed = false;
@@ -65,7 +70,7 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
     });
     try {
       final found = await widget.state.radioService.byCountry(country);
-      if (!mounted) return;
+      if (!mounted || token != _loadToken) return;
       setState(() {
         stations = found;
         loading = false;
@@ -87,13 +92,14 @@ class _RadioOnlineViewState extends State<RadioOnlineView> {
         await _loadTop();
         return;
       }
+      final token = ++_loadToken;
       setState(() {
         loading = true;
         failed = false;
       });
       try {
         final found = await widget.state.radioService.search(q);
-        if (!mounted) return;
+        if (!mounted || token != _loadToken) return;
         setState(() {
           stations = found;
           loading = false;

@@ -1,5 +1,14 @@
 # Changelog
 
+## v61.0.0
+
+Refresh dan konsistensi radio.
+
+### Perbaikan bug
+
+- **Tarik untuk muat ulang di Home kosong.** Daftar Home kini selalu bisa digulir, jadi gesturnya juga bekerja saat kontennya sedikit.
+- **Hasil radio tetap konsisten.** Respons lambat untuk negara atau pencarian lama tidak lagi menimpa pilihan terbaru.
+
 ## v60.0.0
 
 Hapus data menyeluruh.

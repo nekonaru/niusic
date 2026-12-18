@@ -503,6 +503,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
+        // Always scrollable, so pull to refresh also works when the content
+        // is shorter than the screen (empty library, few sections).
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         children: [
           Row(

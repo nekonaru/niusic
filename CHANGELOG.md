@@ -1,5 +1,14 @@
 # Changelog
 
+## v61.0.0
+
+Refresh and radio consistency.
+
+### Bug fixes
+
+- **Pull to refresh on an empty Home.** The Home list is always scrollable now, so the gesture also works when there is little content.
+- **Radio results stay consistent.** A slow response for an older country or search can no longer overwrite the newest selection.
+
 ## v60.0.0
 
 Complete data wipe.
